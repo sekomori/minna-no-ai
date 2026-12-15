@@ -415,7 +415,11 @@ if(firebaseConfig.apiKey.startsWith('ここ')){
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const yen=n=>'¥'+Math.round(n||0).toLocaleString('ja-JP');
+/* 金額の表示。英語表示のときは、その年のレートでドルにして出す（集計は円のまま） */
+const yen=(n,y)=>{
+  if(window.__en){const r=rateOf(String(y??(sel==='trend'?NOW:sel))),v=(n||0)/r;return (v&&v<100?'≈':'')+'$'+v.toLocaleString('en-US',{maximumFractionDigits:v<100?2:0})}
+  return '¥'+Math.round(n||0).toLocaleString('ja-JP');
+};
 const NOW=new Date().getFullYear();
 /* 年ごとのスナップショット：換算レート・公式料金・主なモデル。来年は '2027':{...} を足す */
 const YEARS={
@@ -543,6 +547,7 @@ const svcDef=(n,y=editYear())=>SVof(y).find(s=>s.n===n);
 const usd=n=>'$'+(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const priceText=(it,y)=>{
   if(!+it.m)return it.plan&&it.plan.includes('含む')?'プランに含む':'無料';
+  if(window.__en)return it.c==='USD'?usd(it.m):yen(it.m,y);
   return it.c==='USD'?`${usd(it.m)}（≈${yen(jpy(it,y))}）`:yen(it.m);
 };
 const startText=st=>{if(!st)return '';const [y,m,d]=String(st).split('-');return m?`${y}年${+m}月${d?+d+'日':''}〜`:`${y}年〜`};
@@ -572,7 +577,11 @@ const ended=(it,y)=>{const e=ym(it.en);if(e===null)return false;if(+y!==NOW)retu
 const live=(it,y)=>span(it,y)&&!ended(it,y)&&(+y!==NOW||!isD(it.st)||String(it.st)<=today());
 const stLabel=(act,all)=>{const pd=act.filter(({it})=>+it.m);if(pd.length){const ens=pd.map(({it})=>String(it.en||''));return ens.every(Boolean)?'課金中（'+mdText(ens.sort().pop())+'まで）':'課金中'}if(act.length)return '無料で利用中';const fu=(all||[]).map(({it})=>String(it.st||'')).filter(x=>isD(x)&&x>today()).sort()[0];return fu?mdText(fu)+'から':'解約中'};
 const paid=(it,y)=>jpy(it,y)*span(it,y);
-const mon=(a,y)=>(a||[]).reduce((t,i)=>t+(ended(i,y)||!span(i,y)?0:jpy(i,y)),0);
+/* 今年は「今月に実際に課金がある分」、ほかの年は「その年の終わりに続いていた月額」 */
+const mon=(a,y)=>(a||[]).reduce((t,i)=>{
+  if(+y===NOW&&/^\d{4}-\d{2}/.test(String(i.st||''))){const d=new Date(),me=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),last=me+'-'+String(dim(d.getFullYear(),d.getMonth())).padStart(2,'0');return t+(chargeDates(i,last).some(x=>x.startsWith(me))?jpy(i,y):0)}
+  return t+(ended(i,y)||!span(i,y)?0:jpy(i,y));
+},0);
 const yr=(a,y)=>(a||[]).reduce((t,i)=>t+paid(i,y),0);
 const nowYM=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const label=it=>esc(it.s)+(it.plan?' '+esc(it.plan):'');
@@ -1401,7 +1410,7 @@ const SUB=Object.entries({
 }).sort((a,b)=>b[0].length-a[0].length);
 const RX1=[
 [/1年前の今日（(\d{4})年(\d{1,2})月）、みんなが使っていたのは/g,(m,y,mo)=>`One year ago (${MON[mo-1]} ${y}), everyone was using`],
-[/ドル建ての月額は1ドル＝(\d+(?:\.\d+)?)円で円に換算しています（(\d{4})年の(平均レートで固定|レートが決まるまでの仮の値)）。合計は、続けているものは年末まで、解約したものは解約した月までの分です。/g,(m,r,y,k)=>`USD prices are converted at 1 USD = ${r} JPY (${y} ${k==='平均レートで固定'?'average rate':'provisional rate'}). Totals count ongoing plans through year-end and cancelled ones up to the cancel date.`],
+[/ドル建ての月額は1ドル＝(\d+(?:\.\d+)?)円で円に換算しています（(\d{4})年の(平均レートで固定|レートが決まるまでの仮の値)）。合計は、続けているものは年末まで、解約したものは解約した月までの分です。/g,(m,r,y,k)=>`Amounts are shown in USD. JPY prices are converted at 1 USD = ${r} JPY (${y} ${k==='平均レートで固定'?'average rate':'provisional rate'}). Totals count ongoing plans through year-end and cancelled ones up to the cancel date.`],
 [/ドル建て・1ドル＝(\d+(?:\.\d+)?)円で換算/g,'USD · converted at 1 USD = $1 JPY'],
 [/(\d{4})年は1ドル＝(\d+(?:\.\d+)?)円/g,'$1: 1 USD = $2 JPY'],
 [/1ドル＝(\d+(?:\.\d+)?)円/g,'1 USD = $1 JPY'],
@@ -1449,6 +1458,7 @@ const trObs=new MutationObserver(recs=>{
   }}finally{trObs.takeRecords();trBusy=false}
 });
 function applyLang(){
+  window.__en=LANG==='en';
   document.documentElement.lang=LANG;
   $('#langBtn').textContent=LANG==='en'?'日本語':'English';
   $('#langBtn').setAttribute('aria-label',LANG==='en'?'日本語で表示':'Show in English');
