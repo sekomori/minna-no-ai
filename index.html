@@ -69,7 +69,8 @@ header p{margin:0;color:var(--sub)}
 main{padding-bottom:40px}
 #main{padding-bottom:56px}
 #mine{padding-bottom:56px}
-.pt,.tl{clip-path:inset(0 round 14px);scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:4px}
+.tbox{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;padding-bottom:10px}
+.tbox>.pt,.tbox>.tl{border:0;border-radius:0;scrollbar-width:thin;scrollbar-color:var(--sub) transparent}
 .sec{padding:26px 0;border-bottom:1px solid var(--line)}
 .sec>p.lead{margin:-6px 0 14px;color:var(--sub);font-size:14px}
 .rank{display:grid;gap:8px}
@@ -312,7 +313,7 @@ main{padding-bottom:40px}
 </style>
 <section id="mine" hidden><div class="w">
   <h2 id="mineH">わたしのAI</h2>
-  <div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div>
+  <div class="tbox"><div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div></div>
   <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy" aria-describedby="promptHint"><svg class="cpi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="pcLbl">プロンプト</span></button><small class="phint" id="promptHint">AIに貼ると、メールや質問から記録を作ってくれます</small><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
   <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
   <form class="box" id="f" novalidate hidden>
@@ -1226,7 +1227,7 @@ function priceTL(cur){
       return `<div class="ptr2"><i class="ptl2" style="left:${xs}px;width:${Math.max(0,xNow-xs)}px;background:${c}"></i>${info.st?`<button type="button" class="ptd m-s" data-pt="S|${esc(n)}" aria-pressed="false" style="left:${xs}px;--sc:${c}" aria-label="${esc(n)}、サービス開始 ${esc(dText(st))}"></button>`:''}${yd}${ed}<span class="ptn" style="left:${xs+16}px">${esc(n)}</span></div>`;
     }).join('');
   }).join('');
-  return `<section class="sec"><h2>AIサービスの年表</h2><p class="lead">左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。</p><p class="ptleg"><span><i class="lg"></i>サービス開始</span><span><i class="lg e"></i>新しいモデル・技術</span><span><i class="lg e i"></i>画像・動画の機能</span><span><i class="lg y"></i>その年の料金</span></p><div class="pt" id="pt" role="region" aria-label="AIサービスの年表（横にスクロールできます）" tabindex="0"><div class="ptw2" style="width:${W}px">${grid}${head}${rows}</div></div></section>`;
+  return `<section class="sec"><h2>AIサービスの年表</h2><p class="lead">左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。</p><p class="ptleg"><span><i class="lg"></i>サービス開始</span><span><i class="lg e"></i>新しいモデル・技術</span><span><i class="lg e i"></i>画像・動画の機能</span><span><i class="lg y"></i>その年の料金</span></p><div class="tbox"><div class="pt" id="pt" role="region" aria-label="AIサービスの年表（横にスクロールできます）" tabindex="0"><div class="ptw2" style="width:${W}px">${grid}${head}${rows}</div></div></div></section>`;
 }
 const YW=120;
 function priceTL_v2(cur){
