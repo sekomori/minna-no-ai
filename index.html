@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>みんなのAI事情</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f5ee);--sub:light-dark(#555a60,#9db3a7);--mist:light-dark(#eafaf2,#0f2219);--line:light-dark(#dfe7e2,#1f3a2c);--g:#00a862;--gi:light-dark(#007a47,#3fd394);--card:light-dark(#fff,#0b1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk","Noto Sans JP",sans-serif}
+h2{font-size:22px;margin:0 0 14px;line-height:1.25}
+.w{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 14px;position:relative}
+.hbtns{position:absolute;top:26px;right:18px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.lang{border-radius:999px;font-size:14px;min-height:36px;padding:0 14px}
+header h1{padding-right:clamp(100px,40%,260px)}
+.imp{margin-top:22px;font-size:14px}.imp summary{cursor:pointer;color:var(--sub)}.imp>div{display:grid;gap:8px;margin-top:10px}.imp p{margin:0;color:var(--sub)}
+header h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 6px}
+header p{margin:0;color:var(--sub)}
+.views{display:inline-flex;gap:4px;padding:4px;background:var(--mist);border-radius:999px;margin-top:18px;max-width:100%}
+.views button{border:0;border-radius:999px;background:transparent;font-weight:700;padding:0 20px;color:var(--sub)}
+.views button[aria-current=page]{background:var(--card);color:var(--gi);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px}
+.tabs button{flex:none;border-radius:999px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="w">
+  <h1>みんなのAI事情</h1>
+  <div class="hbtns"><button type="button" class="lang" id="authBtn" hidden>Googleでログイン</button><button type="button" class="lang" id="langBtn" data-notr>English</button></div>
+  <nav class="views" id="views" aria-label="ページ"><button type="button" data-v="me" aria-current="page">わたしのAI</button><button type="button" data-v="stats">みんなのAI</button><button type="button" data-v="card">カード</button></nav>
+  <nav class="tabs" id="tabs" aria-label="表示する年"></nav>
+</header>
+
+<style>
+.band{background:var(--g);color:#fff}
+.band .w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-block:22px}
+.band b{display:block;font-size:clamp(26px,5vw,42px);line-height:1.1}
+.band span{font-size:14px;opacity:.9}
+@media(max-width:600px){.band .w{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#msg{padding:12px 0;color:var(--sub)}
+#fx{margin:14px auto 0;font-size:14px;color:var(--sub)}
+</style>
+<section class="band" aria-label="この年のまとめ"><div class="w">
+  <div><b class="num" id="s1">–</b><span id="l1">参加メンバー</span></div>
+  <div><b class="num" id="s2">–</b><span id="l2">使われているサービス</span></div>
+  <div><b class="num" id="s3">–</b><span id="l3">この年に払った合計</span></div>
+  <div><b class="num" id="s4">–</b><span id="l4">1人あたり（年間）</span></div>
+</div></section>
+<p class="w" id="fx" hidden></p>
+<div class="w" id="msg">読み込み中…</div>
+
+<style>
+main{padding-bottom:40px}
+.sec{padding:26px 0;border-bottom:1px solid var(--line)}
+.sec>p.lead{margin:-6px 0 14px;color:var(--sub);font-size:14px}
+.rank{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 7.5em;gap:10px;align-items:center}
+.bar{height:26px;background:var(--mist);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
+.row .v{font-size:14px;color:var(--sub);text-align:end}
+.row .n{font-weight:700;overflow-wrap:anywhere}
+@media(max-width:600px){.row{grid-template-columns:6.5em minmax(0,1fr) 5.5em}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0;font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font-family:"Space Grotesk",sans-serif;color:var(--gi);font-size:17px;white-space:nowrap}
+.it{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px}
+.it .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.it .t span{font-weight:400;white-space:nowrap;text-align:end}
+.meta{font-size:14px;color:var(--sub)}
+.memo{font-size:15px;margin:6px 0 0;background:var(--mist);border-radius:8px;padding:6px 10px;overflow-wrap:anywhere}
+.empty{color:var(--sub)}
+.tbl{border-collapse:collapse;width:100%;font-size:15px}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}.tbl th{color:var(--sub);font-weight:500;white-space:nowrap}
+.tbl td:first-child{font-weight:700;white-space:nowrap}
+.off{opacity:.55}
+.tag{display:inline-block;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-inline-start:6px;color:var(--sub);white-space:nowrap}
+.row.off .bar i{background:var(--sub)}
+.cx{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.yr{margin:2px 0 0;font-size:14px;color:var(--sub)}
+.ago{background:var(--mist);border-radius:14px;padding:16px 18px;margin-top:22px}
+.ago h2{font-size:19px;margin:0 0 8px}
+.ago ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.flow .sv{background:var(--mist);border-radius:10px;padding:4px 10px;font-size:14px;line-height:1.4}
+.flow .sv small{display:block;color:var(--sub);font-size:12px}
+.flow .ar{color:var(--sub)}
+.memento{background:var(--g);color:#fff;border-radius:18px;padding:26px 24px;max-width:560px;display:grid;gap:16px}
+.memento .y{font-family:"Space Grotesk",sans-serif;font-size:48px;line-height:1;font-weight:700}
+.memento .ttl{font-size:15px;opacity:.9;margin-top:4px}
+.memento .g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.memento .g4 b{display:block;font-family:"Space Grotesk","Noto Sans JP",sans-serif;font-size:26px;line-height:1.15}
+.memento .g4 span,.memento .ml span{font-size:13px;opacity:.9}
+.memento .ml{border-top:1px solid rgba(255,255,255,.35);padding-top:12px;font-size:14px;display:grid;gap:4px}
+.memento .ml p{margin:0}
+.memento .ml q{display:block;font-style:normal;opacity:.95}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;flex:none}
+.chips button[aria-pressed=true] .dot{box-shadow:0 0 0 2px #fff}
+.faces{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;line-height:1}
+.av.more{background:var(--sub)}
+.it{border-left:4px solid var(--sc,transparent);padding-left:10px}
+.flow .sv{border-left:4px solid var(--sc,transparent)}
+.ptype{margin:4px 0 0;font-size:14px;color:var(--sub)}
+.ptype b{display:inline-block;background:var(--mist);color:var(--gi);border-radius:999px;padding:0 10px;margin-inline-end:6px;font-size:13px}
+.story{position:fixed;inset:0;z-index:50;background:#030a06;display:grid;place-items:center}
+.sframe{position:relative;width:min(100%,440px);height:min(100%,780px);overflow:hidden;color:#fff;background:linear-gradient(160deg,#008a50,#04432a);display:grid}
+.sframe[data-k="1"]{background:linear-gradient(160deg,#0b3d2a,#030a06)}
+.sframe[data-k="2"]{background:linear-gradient(160deg,#b4532a,#4a1a0a)}
+.sframe[data-k="3"]{background:linear-gradient(160deg,#4338ca,#1e1b4b)}
+@media(min-width:500px){.sframe{border-radius:22px}}
+.sbars{position:absolute;top:14px;left:14px;right:60px;display:flex;gap:4px;z-index:3}
+.sbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+.sbars i.done,.sbars i.on{background:#fff}
+.sx{position:absolute;top:2px;right:6px;z-index:4;background:transparent;border:0;color:#fff;font-size:28px;min-width:48px}
+.sbody{padding:64px 28px 48px;display:flex;flex-direction:column;justify-content:center;gap:14px;z-index:1}
+.sbody p{margin:0}
+.sp,.sn{position:absolute;top:48px;bottom:0;z-index:2;background:transparent;border:0;border-radius:0}
+.sp{left:0;width:35%}.sn{right:0;width:65%}
+.sp:focus-visible,.sn:focus-visible,.sx:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+.sk{font-size:16px;opacity:.85}
+.sy{font-family:"Space Grotesk",sans-serif;font-size:96px;line-height:1;font-weight:700}
+.sbig{font-family:"Space Grotesk","Noto Sans JP",sans-serif;font-size:clamp(36px,11vw,56px);line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.smid{font-family:"Space Grotesk",sans-serif;font-size:34px}
+.ss{font-size:18px;line-height:1.5}
+.schip{display:inline-block;border-radius:999px;padding:4px 16px;color:#fff;font-weight:700;font-size:26px;margin:0 4px 6px 0}
+.schip.sm{font-size:15px;padding:2px 12px}
+.slist{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:18px}
+.slist small{opacity:.8;margin-inline-start:6px}
+.shint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;opacity:.7;margin:0}
+</style>
+<main class="w" id="main"></main>
+<div class="ptpop" id="ptpop" role="dialog" aria-label="料金と主なモデル" hidden></div>
+<div class="story" id="story" role="dialog" aria-modal="true" aria-label="記念ストーリー" hidden>
+  <div class="sframe" id="sframe">
+    <div class="sbars" id="sbars" aria-hidden="true"></div>
+    <button type="button" class="sx" id="sx" aria-label="閉じる">×</button>
+    <div class="sbody" id="sbody" aria-live="polite"></div>
+    <button type="button" class="sp" id="sp" aria-label="前へ"></button>
+    <button type="button" class="sn" id="sn" aria-label="次へ"></button>
+    <p class="shint" aria-hidden="true">タップで次へ</p>
+  </div>
+</div>
+
+<style>
+#mine{background:var(--mist);padding:28px 0 40px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:18px}
+.fl{display:grid;gap:8px}
+.fl>b{font-size:15px}
+.fl>b small{font-weight:400;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:999px;padding:0 14px}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.chips button .pr{opacity:.8;font-size:14px;margin-inline-start:4px}
+.in{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:360px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.mylist{display:grid;gap:8px;margin:14px 0}
+.mi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
+.mi .hd{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mi .hd>div:first-child{overflow-wrap:anywhere;flex:1 1 200px}
+.mi .acts{flex:none}
+.mi .cm{display:grid;gap:8px;padding:8px 6px 4px 0}
+.mi .memo{margin-top:6px}
+.nick{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.nick label{flex:1 1 220px;display:grid;gap:4px;font-size:14px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+#err{color:#c0392b;font-size:14px;margin:0}
+.amt{display:grid;grid-template-columns:minmax(0,1fr) 6em;gap:8px;max-width:300px}
+#em:disabled{opacity:.5}
+.mysum{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.mysum b{display:block;font-size:clamp(20px,5vw,30px);line-height:1.15}
+.mysum span{font-size:13px;opacity:.9}
+.mylist .mi{border-left:5px solid var(--sc,var(--line))}
+.mysum{margin-top:22px}
+.sub{font-size:17px;margin:22px 0 10px}
+.addrow{margin:14px 0}
+.addrow .pri{padding:0 22px}
+#f{margin-bottom:8px}
+.tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
+.tlg{width:calc(8.5em + 12*68px)}
+.tlh,.tlr{display:grid;grid-template-columns:8.5em repeat(12,68px)}
+.tlh span{font-size:12px;color:var(--sub);padding:8px 6px;border-left:1px solid var(--line)}
+.tlh span.cur{color:var(--gi);font-weight:700}
+.tl .tll{position:sticky;left:0;z-index:2;background:var(--card);padding:8px 10px;font-size:13px;font-weight:700;color:var(--ink);border-left:0;border-right:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:stretch;display:flex;align-items:center}
+.tlr{border-top:1px solid var(--line)}
+.tlt{grid-column:2/-1;position:relative;height:38px;background:repeating-linear-gradient(90deg,transparent 0 67px,var(--line) 67px 68px)}
+.tlb{position:absolute;top:5px;height:28px;min-height:28px;border:0;border-radius:8px;background:var(--sc);color:#fff;font-size:12px;font-weight:700;padding:0 8px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlb.free{background:var(--card);border:2px dashed var(--sc);color:var(--ink)}
+.tlb.ended{opacity:.55}
+.tlb.pre{border-top-left-radius:0;border-bottom-left-radius:0}
+.tlb.cont{border-top-right-radius:0;border-bottom-right-radius:0}
+.tlnow{position:absolute;top:0;bottom:0;width:2px;background:#e11d48;z-index:1;pointer-events:none}
+.tle{padding:12px 14px;margin:0;color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;margin-inline-start:8px;white-space:nowrap;vertical-align:middle;font-family:"Noto Sans JP",sans-serif}
+.badge.on{background:var(--g);color:#fff}
+.badge.off{background:var(--mist);color:var(--sub);border:1px solid var(--line)}
+.pers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--sub)}
+.pers button.per{min-height:36px;border-radius:999px;font-size:13px;padding:0 12px}
+.pers button.per.now{border-color:var(--g);color:var(--gi);font-weight:700}
+.tl .tll{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3}
+.tl .tll>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tls{font-size:11px;font-weight:700;color:var(--sub)}
+.tls.on{color:var(--gi)}
+#fdel{color:#c0392b}
+.badge.cr{background:transparent;border:1px solid var(--sc,var(--g));color:var(--ink);font-weight:500}
+.tld{position:absolute;top:6px;width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid var(--card);background:var(--sc);color:#fff;font-weight:700;font-size:16px;line-height:1}
+#crF{gap:8px}
+.pt{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
+.ptg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);min-width:max-content}
+.ptc{padding:10px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.ptc:first-child{border-left:0}
+.ptc.cur{background:var(--mist)}
+.pth{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 4px 6px}
+.pth b{font-family:"Space Grotesk",sans-serif;font-size:20px}
+.pth small{font-size:12px;color:var(--sub)}
+.ptb{display:flex;align-items:center;text-align:start;border-radius:10px;font-size:14px;min-height:40px;padding:0 10px;border-left:4px solid var(--sc)}
+.ptb[aria-expanded=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.ptb .new{margin-inline-start:auto;font-size:10px;font-weight:700;color:var(--gi);padding-inline-start:8px}
+.ptb[aria-expanded=true] .new{color:#fff}
+.ptdet{margin-top:12px;border:1px solid var(--line);border-left:5px solid var(--sc);border-radius:12px;padding:12px 14px;background:var(--card)}
+.ptdh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.ptdh b{font-size:18px}
+.ptdh span{font-size:13px;color:var(--sub)}
+.ptdet ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
+.ptdet li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:4px 0}
+.ptdet li small{font-weight:400;color:var(--sub);font-size:12px}
+.ptdet p{margin:6px 0 0}
+.ptw{position:relative;padding-bottom:10px}
+.pty{display:flex;border-bottom:1px solid var(--line)}
+.pty span{width:120px;flex:none;text-align:center;padding:8px 0 6px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:17px}
+.pty span small{display:block;font-family:"Noto Sans JP",sans-serif;font-weight:400;font-size:11px;color:var(--sub)}
+.pty span.cur{color:var(--gi)}
+.ptgen{height:32px;border-top:1px solid var(--line);margin-top:4px}
+.ptgen:first-of-type{border-top:0}
+.ptgen span{position:sticky;left:10px;display:inline-block;font-size:12px;font-weight:700;color:var(--sub);padding-top:10px}
+.ptr{position:relative;height:40px}
+.ptl{position:absolute;top:18px;height:4px;border-radius:2px;opacity:.75}
+.ptd{position:absolute;top:8px;width:24px;height:24px;min-height:24px;margin-left:-12px;padding:0;border-radius:50%;border:3px solid var(--card);background:var(--sc);box-shadow:0 0 0 1px var(--sc);z-index:2}
+.ptd::after{content:'';position:absolute;inset:-10px}
+.ptd[aria-pressed=true]{transform:scale(1.25);box-shadow:0 0 0 3px var(--g)}
+.ptn{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;white-space:nowrap;background:var(--card);padding:0 6px;border-radius:6px;z-index:1;pointer-events:none}
+.ptpop{position:fixed;z-index:40;filter:drop-shadow(0 8px 20px rgba(0,0,0,.25))}
+.ptpop .ptdet{margin:0;padding-right:40px}
+.ptw2{position:relative;padding-bottom:10px}
+.pty2{position:relative;height:34px;border-bottom:1px solid var(--line)}
+.pty2 span{position:absolute;top:7px;margin-left:6px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px}
+.pty2 span.cur{color:var(--gi)}
+.ptgl{position:absolute;top:0;bottom:0;width:1px;background:var(--line);pointer-events:none}
+.ptnow{position:absolute;top:0;bottom:0;width:2px;background:#e11d48;opacity:.7;pointer-events:none}
+.ptw2 .ptgen{height:24px;margin-top:2px}
+.ptw2 .ptgen span{background:var(--card);padding:5px 6px 0;font-size:11px}
+.ptr2{position:relative;height:26px}
+.ptl2{position:absolute;top:11px;height:4px;border-radius:2px;opacity:.55}
+.ptw2 .ptd::after{inset:-6px}
+.ptd.m-s{width:16px;height:16px;min-height:16px;margin-left:-8px;top:5px;border-width:2px}
+.ptd.m-y{width:11px;height:11px;min-height:11px;margin-left:-5.5px;top:7.5px;background:var(--card);border:2px solid var(--sc);box-shadow:none}
+.ptd.m-e{width:9px;height:9px;min-height:9px;margin-left:-4.5px;top:8.5px;border-radius:2px;transform:rotate(45deg);border:1.5px solid var(--card);box-shadow:0 0 0 1px var(--sc)}
+.ptw2 .ptn{font-size:12px;padding:0 4px}
+.ptd.m-e[aria-pressed=true]{transform:rotate(45deg) scale(1.45)}
+.ptd.m-y[aria-pressed=true]{box-shadow:0 0 0 3px var(--g)}
+.ptleg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:-4px 0 10px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--g);vertical-align:middle;margin-inline-end:5px}
+.lg.e{width:10px;height:10px;border-radius:2px;transform:rotate(45deg)}
+.lg.y{background:var(--card);border:3px solid var(--g)}
+.lg.e.i{background:var(--card);border:2px solid var(--g)}
+.ptd.m-img{background:var(--card);border:2px solid var(--sc);box-shadow:none}
+.ptx{position:absolute;top:4px;right:4px;width:36px;min-height:36px;padding:0;border:0;background:transparent;font-size:22px;z-index:1}
+.dt{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dt input{width:auto;flex:1 1 170px;max-width:240px}
+.notes{margin:14px 0 0;padding-inline-start:1.2em;font-size:13px;color:var(--sub);display:grid;gap:4px}
+.aiw{margin-top:28px;display:grid;gap:12px}
+.aiw h3{margin:0;font-size:19px}
+.aig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.aic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.aic>b{font-size:16px}
+.aic p{margin:0}
+.say{background:var(--mist);border-radius:10px;padding:10px 12px;font-weight:500}
+.stp{margin:0;padding-inline-start:1.3em;font-size:15px;display:grid;gap:2px}
+#aiPrompt{font-size:13px;color:var(--sub)}
+.aierr{color:#c0392b;font-size:14px;margin:0}
+#aiPrev{display:grid;gap:8px}
+</style>
+<section id="mine" hidden><div class="w">
+  <h2 id="mineH">わたしのAI</h2>
+  <div class="tl" id="tl" role="region" aria-label="1年の年表（横にスクロールできます）" tabindex="0"></div>
+  <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy">プロンプトコピー</button><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
+  <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
+  <form class="box" id="f" novalidate hidden>
+    <div class="fl" id="kindF"><b>種類</b><div class="chips" id="cKind"></div></div>
+    <div class="fl"><b>サービス</b><div class="chips" id="cSvc"></div><input class="in" id="custom" maxlength="40" placeholder="サービス名を入力" hidden></div>
+    <div class="fl" id="crF" hidden>
+      <b>金額</b><div class="amt"><input class="in" id="crAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="金額"><select class="in" id="crC" aria-label="通貨"><option value="">円</option><option value="USD">ドル</option></select></div>
+      <b>払った日</b><div class="dt"><input class="in" type="date" id="crD" aria-label="払った日"><button type="button" id="crToday">今日</button></div>
+      <b>ひとこと <small>なくてもよい</small></b><input class="in" id="crMemo" maxlength="100" placeholder="例：締め切り前に使いすぎた">
+    </div>
+    <div class="fl" id="planF" hidden><b>プラン <small id="planNote"></small></b><div class="chips" id="cPlan"></div><div class="amt" id="amtBox" hidden><input class="in" id="amt" type="number" inputmode="decimal" min="0" step="1" placeholder="月額"><select class="in" id="amtC" aria-label="通貨"><option value="">円</option><option value="USD">ドル</option></select></div></div>
+    <div class="fl" id="purF" hidden><b>用途 <small>いくつでも</small></b><div class="chips" id="cPur"></div></div>
+    <div class="fl" id="stF" hidden><b>課金を始めた日 <small>最初に支払った日</small></b><div class="dt"><input class="in" type="date" id="sd" aria-label="課金を始めた日"><button type="button" id="sdToday">今日</button><button type="button" id="sdClear">わからない</button></div><p class="note" id="sdNote" hidden></p></div>
+    <div class="fl" id="enF" hidden><b>解約した日 <small>続けているなら空欄</small></b><div class="dt"><input class="in" type="date" id="ed" aria-label="解約した日"><button type="button" id="edClear">続けている</button></div><p class="note" id="edNote" hidden></p></div>
+    <p class="note" id="stepHint">サービスとプランを選ぶと、続きの項目が出ます。</p>
+    <p id="err" hidden></p>
+    <div class="acts"><button class="pri" id="fsub">追加する</button><button type="button" id="fcancel">やめる</button><button type="button" id="fdel" hidden>この記録を削除</button></div>
+  <ul class="notes">
+    <li>料金は2026年12月に各社公式で確認した月額（Web申し込み・税別）。アプリ内課金や年払いで違うときは「金額を入力」を選ぶ</li>
+    <li>ドル建てはドルのまま記録し、年ごとのレートで円に換算して集計</li>
+    <li>やめたら「解約した月」を入れる。また使い始めたら一覧の「復活」から足す</li>
+    <li>課金は1か月単位。課金を始めた日から毎月同じ日に1回分として数え、解約した日より前の分だけを集計</li>
+    <li>一覧の「コメント」から、サービスとプランごとに一言残せる</li>
+  </ul>
+  </form>
+  <div class="mysum" id="mysum" aria-label="わたしの合計"></div>
+  <h3 class="sub">記録の一覧</h3>
+  <div class="mylist" id="mylist"></div>
+  <h3 class="sub">表示名</h3>
+  <div class="nick">
+    <label>表示名（空欄ならアカウント名）<input class="in" id="nick" maxlength="20" autocomplete="nickname"></label>
+    <button type="button" id="nickSave">表示名を保存</button>
+  </div>
+  <details class="imp" id="imp"><summary>データの読み込み</summary><div>
+    <p>前のページから移したデータや、AIに作ってもらったJSONを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。</p>
+    <textarea class="in" id="impText" rows="6" placeholder='{"years":{"2026":[ … ]}}' aria-label="読み込むデータ"></textarea>
+    <div class="acts"><button type="button" id="impGo">読み込む</button></div>
+    <p id="impMsg" aria-live="polite"></p>
+  </div></details>
+</div></section>
+
+<script>
+/* Firebase とページをつなぐ部分。ページ本体は claude.use('db') / claude.use('user') で読み書きする */
+{let r;window.__fbReady=new Promise(x=>r=x);window.__fbResolve=v=>r(v);}
+window.claude={use:async n=>{const f=await window.__fbReady;return n==='db'?f.db:f.user}};
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,doc,onSnapshot,setDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+/* ↓ Firebase コンソールの「ウェブアプリの設定」をここに貼る */
+const firebaseConfig={
+  apiKey:"AIzaSyB7dbm1ikdJA0eBfEZSaEwk8uL6FalIGY0",
+  authDomain:"minna-no-ai-6a2bd.firebaseapp.com",
+  projectId:"minna-no-ai-6a2bd",
+  storageBucket:"minna-no-ai-6a2bd.firebasestorage.app",
+  messagingSenderId:"283936207440",
+  appId:"1:283936207440:web:2ac02dd74b3b2c37f65755"
+};
+/* ↑ ここまで */
+
+const btn=document.getElementById('authBtn');
+if(firebaseConfig.apiKey.startsWith('ここ')){
+  window.__fbErr='Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。';
+  window.__fbResolve({db:null,user:null});
+}else{
+  const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+  getRedirectResult(auth).catch(()=>{});
+  let first=true;
+  onAuthStateChanged(auth,async u=>{
+    btn.hidden=false;btn.textContent=u?'ログアウト':'Googleでログイン';
+    if(!first){location.reload();return}
+    first=false;
+    if(!u){window.__fbResolve({db:null,user:null});return}
+    try{await setDoc(doc(fs,'names',u.uid),{name:(u.displayName||'').slice(0,40)})}catch{}
+    const db={
+      collection:p=>({onSnapshot:(f,e)=>onSnapshot(collection(fs,p),s=>f({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e)}),
+      doc:p=>({set:v=>setDoc(doc(fs,p),v)})
+    };
+    const user={
+      id:async()=>u.uid,
+      profiles:async ids=>{const o={};await Promise.all(ids.map(async id=>{try{const d=await getDoc(doc(fs,'names',id));if(d.exists())o[id]={name:d.data().name||''}}catch{}}));return o}
+    };
+    window.__fbResolve({db,user});
+  });
+  btn.addEventListener('click',async()=>{
+    if(auth.currentUser){await signOut(auth);return}
+    const p=new GoogleAuthProvider();
+    try{await signInWithPopup(auth,p)}
+    catch(e){
+      if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))signInWithRedirect(auth,p);
+      else if(e.code!=='auth/popup-closed-by-user'){const m=document.getElementById('msg');m.hidden=false;m.textContent='ログインできませんでした：'+(e.code||e.message)}
+    }
+  });
+}
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>'¥'+Math.round(n||0).toLocaleString('ja-JP');
+const NOW=new Date().getFullYear();
+/* 年ごとのスナップショット：換算レート・公式料金・主なモデル。来年は '2027':{...} を足す */
+const YEARS={
+ '2023':{
+  rate:141,
+  asof:'2023年12月ごろ（目安）',
+  plans:[
+   {n:'ChatGPT',c:'USD',p:[['Free',0],['Plus',20]],mdl:'GPT-4 Turbo / GPT-3.5'},
+   {n:'Claude',c:'USD',p:[['Free',0],['Pro',20]],mdl:'Claude 2.1'},
+   {n:'Gemini',c:'JPY',p:[['無料（Bard）',0]],mdl:'Gemini Pro（Bard）'},
+   {n:'Perplexity',c:'USD',p:[['Free',0],['Pro',20]],mdl:'各社モデルを切り替えて使用'},
+   {n:'Microsoft Copilot',c:'JPY',p:[['無料',0]],mdl:'GPT-4'},
+   {n:'Grok',c:'USD',p:[['X Premium+',16]],mdl:'Grok-1'},
+   {n:'GitHub Copilot',c:'USD',p:[['Individual',10]],mdl:''},
+   {n:'Cursor',c:'USD',p:[['Hobby',0],['Pro',20]],mdl:''},
+   {n:'Midjourney',c:'USD',p:[['Basic',10],['Standard',30],['Pro',60],['Mega',120]],mdl:'Midjourney V6'},
+   {n:'DeepSeek',c:'USD',p:[['Free',0]],mdl:'DeepSeek LLM'},
+   {n:'Notion AI',c:'USD',p:[['AIアドオン',10]],mdl:''},
+   {n:'Suno',c:'USD',p:[['Free',0],['Pro',10],['Premier',30]],mdl:'Chirp v2'},
+   {n:'ElevenLabs',c:'USD',p:[['Free',0],['Starter',5],['Creator',22],['Pro',99]],mdl:'Eleven Multilingual v2'},
+   {n:'Runway',c:'USD',p:[['Free',0],['Standard',15],['Pro',35],['Unlimited',95]],mdl:'Gen-2'}
+  ]
+ },
+ '2024':{
+  rate:151,
+  asof:'2024年12月ごろ（目安）',
+  plans:[
+   {n:'ChatGPT',c:'USD',p:[['Free',0],['Plus',20],['Pro',200]],mdl:'GPT-4o / o1'},
+   {n:'Claude',c:'USD',p:[['Free',0],['Pro',20]],mdl:'Claude 3.5 Sonnet / 3.5 Haiku'},
+   {n:'Gemini',c:'JPY',p:[['無料',0],['Google One AI Premium',2900]],mdl:'Gemini 1.5 Pro / 2.0 Flash'},
+   {n:'Perplexity',c:'USD',p:[['Free',0],['Pro',20]],mdl:'各社モデルを切り替えて使用'},
+   {n:'Microsoft Copilot',c:'JPY',p:[['無料',0],['Copilot Pro',3200]],mdl:'GPT-4o'},
+   {n:'Grok',c:'USD',p:[['X Premium',8],['X Premium+',22]],mdl:'Grok 2'},
+   {n:'GitHub Copilot',c:'USD',p:[['Free',0],['Pro',10]],mdl:''},
+   {n:'Cursor',c:'USD',p:[['Hobby',0],['Pro',20]],mdl:''},
+   {n:'NotebookLM',c:'JPY',p:[['無料',0],['Google One AI Premiumに含む',0]],mdl:''},
+   {n:'Midjourney',c:'USD',p:[['Basic',10],['Standard',30],['Pro',60],['Mega',120]],mdl:'Midjourney V6.1'},
+   {n:'DeepSeek',c:'USD',p:[['Free',0]],mdl:'DeepSeek-V3'},
+   {n:'Notion AI',c:'USD',p:[['AIアドオン',10]],mdl:''},
+   {n:'Gamma',c:'USD',p:[['Free',0],['Plus',10],['Pro',20]],mdl:''},
+   {n:'Lovable',c:'USD',p:[['Starter',20],['Launch',50]],mdl:''},
+   {n:'Suno',c:'USD',p:[['Free',0],['Pro',10],['Premier',30]],mdl:'Suno v4'},
+   {n:'ElevenLabs',c:'USD',p:[['Free',0],['Starter',5],['Creator',22],['Pro',99]],mdl:'Eleven Turbo v2.5'},
+   {n:'Runway',c:'USD',p:[['Free',0],['Standard',15],['Pro',35],['Unlimited',95]],mdl:'Gen-3 Alpha'},
+   {n:'Kling AI',c:'USD',p:[['Free',0],['Standard',10],['Pro',37],['Premier',92]],mdl:'Kling 1.6'}
+  ]
+ },
+ '2025':{
+  rate:150,
+  asof:'2025年12月ごろ（目安）',
+  plans:[
+   {n:'ChatGPT',c:'USD',p:[['Free',0],['Plus',20],['Pro',200]],mdl:'GPT-5.2 / GPT-5.1'},
+   {n:'Claude',c:'USD',p:[['Free',0],['Pro',20],['Max 5x',100],['Max 20x',200]],mdl:'Claude Opus 4.5 / Sonnet 4.5'},
+   {n:'Gemini',c:'JPY',p:[['無料',0],['Google AI Pro',2900],['Google AI Ultra',36400]],mdl:'Gemini 3 Pro / 2.5 Flash'},
+   {n:'Perplexity',c:'USD',p:[['Free',0],['Pro',20],['Max',200]],mdl:'各社モデルを切り替えて使用'},
+   {n:'Microsoft Copilot',c:'JPY',p:[['無料',0],['M365 Personal',2130],['M365 Family',2740],['M365 Premium',3200]],mdl:'GPT-5'},
+   {n:'Grok',c:'USD',p:[['Free',0],['SuperGrok',30],['SuperGrok Heavy',300]],mdl:'Grok 4.1'},
+   {n:'GitHub Copilot',c:'USD',p:[['Free',0],['Pro',10],['Pro+',39]],mdl:''},
+   {n:'Cursor',c:'USD',p:[['Free',0],['Pro',20],['Pro+',60],['Ultra',200]],mdl:''},
+   {n:'NotebookLM',c:'JPY',p:[['無料',0],['Google AIプランに含む',0]],mdl:''},
+   {n:'Midjourney',c:'USD',p:[['Basic',10],['Standard',30],['Pro',60],['Mega',120]],mdl:'Midjourney V7'},
+   {n:'Genspark',c:'USD',p:[['Free',0],['Plus',24.99],['Pro',249.99]],mdl:''},
+   {n:'Manus',c:'USD',p:[['Free',0],['Basic',19],['Plus',39],['Pro',199]],mdl:''},
+   {n:'Felo',c:'USD',p:[['Free',0],['Pro',14.99]],mdl:''},
+   {n:'DeepSeek',c:'USD',p:[['Free',0]],mdl:'DeepSeek-V3.2'},
+   {n:'Notion AI',c:'USD',p:[['Plus（お試し）',12],['Business（AI込み）',24]],mdl:''},
+   {n:'Gamma',c:'USD',p:[['Free',0],['Plus',10],['Pro',20]],mdl:''},
+   {n:'Windsurf（Devin Desktop）',c:'USD',p:[['Free',0],['Pro',15]],mdl:''},
+   {n:'Lovable',c:'USD',p:[['Free',0],['Pro',25],['Business',50]],mdl:''},
+   {n:'Suno',c:'USD',p:[['Free',0],['Pro',10],['Premier',30]],mdl:'Suno v5'},
+   {n:'ElevenLabs',c:'USD',p:[['Free',0],['Starter',5],['Creator',22],['Pro',99]],mdl:'Eleven v3'},
+   {n:'Runway',c:'USD',p:[['Free',0],['Standard',15],['Pro',35],['Unlimited',95]],mdl:'Gen-4 / Gen-4.5'},
+   {n:'Kling AI',c:'USD',p:[['Free',0],['Standard',10],['Pro',37],['Premier',92]],mdl:'Kling 2.5 Turbo'}
+  ]
+ },
+ '2026':{
+  rate:159, // 2026/1/1〜12/11の平均158.61円を丸めた値
+  asof:'2026年12月時点',
+  plans:[
+   {n:'ChatGPT',c:'USD',p:[['Free',0],['Go',8],['Plus',20],['Pro',100],['Pro',200]],mdl:'GPT-6 Astra / GPT-6.2 Sol'},
+   {n:'Claude',c:'USD',p:[['Free',0],['Pro',20],['Max',100],['Ultra',200]],mdl:'Claude Opus 5.5 / Sonnet 5.5 / Fable 5.2'},
+   {n:'Gemini',c:'JPY',p:[['無料',0],['Google AI Plus',1200],['Google AI Pro',2900],['Ultra 5x',14500],['Ultra 20x',32000]],mdl:'Gemini 4 Argon / Gemini 3.8 Flash'},
+   {n:'Perplexity',c:'USD',p:[['Free',0],['Pro',20],['Max',200]],mdl:'各社モデルを切り替えて使用'},
+   {n:'Microsoft Copilot',c:'JPY',p:[['無料',0],['M365 Personal',2130],['M365 Family',2740],['M365 Premium',3200]],mdl:''},
+   {n:'Grok',c:'USD',p:[['Free',0],['Plus',8],['Premium',30],['Super',100],['Ultra',200]],mdl:'Grok 4.7'},
+   {n:'GitHub Copilot',c:'USD',p:[['Free',0],['Pro',10],['Pro+',39]],mdl:''},
+   {n:'Cursor',c:'USD',p:[['Free',0],['Plus',8],['Premium',30],['Super',100],['Ultra',200],['旧Pro',20],['旧Pro+',60]],mdl:''},
+   {n:'NotebookLM',c:'JPY',p:[['無料',0],['Google AIプランに含む',0]],mdl:''},
+   {n:'Midjourney',c:'USD',p:[['Basic',10],['Standard',30],['Pro',60],['Mega',120]],mdl:''},
+   {n:'Genspark',c:'USD',p:[['Free',0],['Plus',24.99],['Pro',249.99]],mdl:''},
+   {n:'Manus',c:'USD',p:[['Free',0],['Pro 4,000クレジット',20],['Pro 8,000クレジット',40],['Pro 40,000クレジット',200]],mdl:''},
+   {n:'Felo',c:'USD',p:[['Free',0],['Pro',14.99]],mdl:''},
+   {n:'DeepSeek',c:'USD',p:[['Free',0]],mdl:''},
+   {n:'Notion AI',c:'USD',p:[['Free（お試し）',0],['Plus（お試し）',12],['Business（AI込み）',24]],mdl:''},
+   {n:'Gamma',c:'USD',p:[['Free',0],['Plus',12],['Pro',25],['Ultra',100]],mdl:''},
+   {n:'Windsurf（Devin Desktop）',c:'USD',p:[['Free',0],['Pro',20],['Max',200]],mdl:''},
+   {n:'Lovable',c:'USD',p:[['Free',0],['Pro',25],['Business',50]],mdl:''},
+   {n:'Suno',c:'USD',p:[['Free',0],['Pro',10],['Premier',30]],mdl:''},
+   {n:'ElevenLabs',c:'USD',p:[['Free',0],['Starter',6],['Creator',22],['Pro',99]],mdl:''},
+   {n:'Runway',c:'USD',p:[['Free',0],['Standard',15],['Pro',35],['Max',95]],mdl:''},
+   {n:'Kling AI',c:'USD',p:[['Free',0],['Standard',10],['Pro',37],['Premier',92]],mdl:''},
+   {n:'Higgsfield',c:'USD',p:[['Free',0],['Starter',19],['Plus',59],['Ultra',129]],mdl:'各社の動画・画像モデルを切り替えて使用'},
+   {n:'Muse（Meta）',c:'USD',p:[['Free',0],['Power',20],['Maximum',100]],mdl:'Muse Spark'},
+   {n:'Muse Code（Meta）',c:'USD',p:[['Everyday Usage',5],['High Usage',15],['Power Usage',50]],mdl:'Muse Spark 1.2'}
+  ]
+ }
+};
+const yKeys=()=>Object.keys(YEARS).sort();
+const snapOf=y=>YEARS[y]||YEARS[yKeys().filter(k=>k<=y).pop()||yKeys()[0]];
+const SVof=y=>snapOf(y).plans;
+const rateOf=y=>snapOf(y).rate;
+const PUR=['文章作成','コード','調べもの','画像生成','動画・音楽','翻訳・語学','相談・壁打ち','勉強','仕事の効率化','趣味・遊び'];
+const OTHER='__other',INPUT='__input';
+const jpy=(it,y)=>it.c==='USD'?(+it.m||0)*rateOf(y):(+it.m||0);
+let db=null,user=null,me=null,people={},names={},sel=String(NOW),editIdx=-1,cmIdx=-1,busy=false,view='me',loaded=false;
+let F;
+
+const msg=t=>{$('#msg').textContent=t;$('#msg').hidden=!t};
+const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'');
+const purs=it=>Array.isArray(it.p)?it.p:(it.p?[it.p]:[]);
+const yearsAll=()=>{const s=new Set([String(NOW)]);for(const p of Object.values(people)){for(const y of Object.keys(p.years||{}))if((p.years[y]||[]).length)s.add(y);for(const y of Object.keys(p.cr||{}))if((p.cr[y]||[]).length)s.add(y)}return [...s].sort((a,b)=>b-a)};
+const nameOf=id=>(people[id]?.nick||'').trim()||names[id]||'メンバー';
+const editYear=()=>sel==='trend'?String(NOW):sel;
+const svcDef=(n,y=editYear())=>SVof(y).find(s=>s.n===n);
+const usd=n=>'$'+(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const priceText=(it,y)=>{
+  if(!+it.m)return it.plan&&it.plan.includes('含む')?'プランに含む':'無料';
+  return it.c==='USD'?`${usd(it.m)}（≈${yen(jpy(it,y))}）`:yen(it.m);
+};
+const startText=st=>{if(!st)return '';const [y,m,d]=String(st).split('-');return m?`${y}年${+m}月${d?+d+'日':''}〜`:`${y}年〜`};
+const ym=s=>{const m=/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(String(s||''));return m?m[1]*12+(m[2]?m[2]-1:0):null};
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+const dd=(s,def)=>{const m=/^\d{4}-\d{2}-(\d{2})$/.exec(String(s||''));return m?+m[1]:def};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mdText=s=>{const p=String(s||'').split('-');return p[1]?(+p[1])+'/'+(p[2]?+p[2]:''):''};
+const ymText=s=>{const v=ym(s);if(v==null)return '';if(String(s).length===4)return s+'年';return Math.floor(v/12)+'年'+(v%12+1)+'月'+(dd(s,0)?dd(s,0)+'日':'')};
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+/* その年に何回課金したか。課金日が分かるものは、その日から1か月ごとに数え、解約日より前の課金だけを数える */
+const span=(it,y)=>{
+  if(isD(it.st)){
+    const [sy,sm,sd]=it.st.split('-').map(Number),t0=sy*12+sm-1,eD=isD(it.en)?it.en:null,eM=it.en&&!eD?ym(it.en):null;let n=0;
+    for(let t=t0;t<=y*12+11;t++){
+      const ty=Math.floor(t/12),tm=t%12,ds=ty+'-'+String(tm+1).padStart(2,'0')+'-'+String(Math.min(sd,dim(ty,tm))).padStart(2,'0');
+      if(eD&&t>t0&&ds>=eD)break;
+      if(eM!=null&&t>eM)break;
+      if(ty===+y)n++;
+    }
+    return n;
+  }
+  const y0=y*12,y1=y0+11,a=Math.max(ym(it.st)??y0,y0),b=Math.min(ym(it.en)??y1,y1);return Math.max(0,b-a+1)
+};
+const ended=(it,y)=>{const e=ym(it.en);return e!==null&&e<=y*12+11};
+const paid=(it,y)=>jpy(it,y)*span(it,y);
+const mon=(a,y)=>(a||[]).reduce((t,i)=>t+(ended(i,y)||!span(i,y)?0:jpy(i,y)),0);
+const yr=(a,y)=>(a||[]).reduce((t,i)=>t+paid(i,y),0);
+const nowYM=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const label=it=>esc(it.s)+(it.plan?' '+esc(it.plan):'');
+
+function tabs(){
+  const ys=yearsAll().slice().reverse();
+  $('#tabs').innerHTML=ys.map(y=>`<button type="button" data-y="${esc(y)}" aria-pressed="${sel===y}">${esc(y)}年</button>`).join('')+(view!=='stats'?'':`<button type="button" data-y="trend" aria-pressed="${sel==='trend'}">推移を見る</button>`);
+}
+
+function stats(y){
+  const rows=Object.entries(people).filter(([,p])=>(p.years?.[y]||[]).length||crs(p,y).length);
+  const svc=new Map();let total=0;
+  for(const [id,p] of rows)for(const it of p.years[y]){
+    const k=key(it.s);if(!k||!span(it,y))continue;
+    const o=svc.get(k)||{name:String(it.s).trim(),users:new Set(),live:new Set(),sum:0};
+    const v=paid(it,y);o.users.add(id);if(!ended(it,y))o.live.add(id);o.sum+=v;svc.set(k,o);total+=v;
+  }
+  let cr=0;
+  for(const [id,p] of rows)for(const c of crs(p,y)){const k=key(c.s);if(!k)continue;const v=jpy(c,y);const o=svc.get(k)||{name:String(c.s).trim(),users:new Set(),live:new Set(),sum:0};o.users.add(id);o.live.add(id);o.sum+=v;svc.set(k,o);cr+=v;total+=v}
+  return {rows,svc:[...svc.values()].sort((a,b)=>b.users.size-a.users.size||b.sum-a.sum),total,cr};
+}
+function labels(a){['#l1','#l2','#l3','#l4'].forEach((s,i)=>$(s).textContent=a[i])}
+
+/* 1年前の今日：去年の同じ月に払っていたもの */
+function agoBox(){
+  const d=new Date(),py=String(d.getFullYear()-1),m=(d.getFullYear()-1)*12+d.getMonth();
+  const list=Object.entries(people).map(([id,p])=>{
+    const on=(p.years?.[py]||[]).filter(it=>{const a=ym(it.st)??(+py)*12,b=ym(it.en)??Infinity;return a<=m&&m<=b});
+    return on.length?`<li><b>${esc(nameOf(id))}</b>：${on.map(label).join('、')}</li>`:'';
+  }).filter(Boolean);
+  if(!list.length)return '';
+  return `<div class="ago"><h2>1年前の今日（${esc(py)}年${d.getMonth()+1}月）、みんなが使っていたのは</h2><ul>${list.join('')}</ul></div>`;
+}
+
+/* その年の料金表と主なモデル */
+function priceTable(y){
+  const s=snapOf(y);
+  const rows=s.plans.map(v=>`<tr><td>${esc(v.n)}</td><td>${v.p.map(([n,a])=>esc(n)+' '+(a?(v.c==='USD'?usd(a):yen(a)):(n.includes('含む')?'':'¥0'))).join(' / ')}</td><td>${esc(v.mdl||'—')}</td></tr>`).join('');
+  return `<section class="sec"><h2>${esc(y)}年の料金表と主なモデル</h2><p class="lead">${esc(s.asof)}・月額・Web申し込み・税別。1ドル＝${s.rate}円で換算。</p><div class="scroll"><table class="tbl"><tr><th>サービス</th><th>プラン（月額）</th><th>主なモデル</th></tr>${rows}</table></div></section>`;
+}
+
+/* 記念カード */
+function memento(y,st){
+  const {rows,svc,total}=st;
+  if(!rows.length)return '';
+  const top=svc[0];
+  let longest=null;
+  for(const [id,p] of rows)for(const it of p.years?.[y]||[]){const n=span(it,y);if(n&&+it.m&&(!longest||n>longest.n))longest={n,id,it}}
+  const comments=[];for(const [id,p] of rows)for(const it of p.years?.[y]||[])if(it.memo)comments.push({id,it});
+  const pick=comments.slice(0,3);
+  const models=snapOf(y).plans.filter(v=>v.mdl&&!v.mdl.includes('各社')).slice(0,3).map(v=>v.mdl.split(' / ')[0]).join('、');
+  return `<section class="sec"><h2>${esc(y)}年の記念カード</h2><p class="lead">スクリーンショットで保存しておくと、あとで見返せます。</p><p style="margin:0 0 14px"><button type="button" class="pri" data-story="${esc(y)}">ストーリーで見る</button></p>
+  <div class="memento">
+    <div><div class="y">${esc(y)}</div><div class="ttl">みんなのAI事情</div></div>
+    <div class="g4">
+      <div><b>${rows.length}人</b><span>参加メンバー</span></div>
+      <div><b>${esc(top?top.name:'—')}</b><span>いちばん使われたAI</span></div>
+      <div><b>${yen(total)}</b><span>みんなで払った合計</span></div>
+      <div><b>${yen(total/rows.length)}</b><span>1人あたり（年間）</span></div>
+    </div>
+    <div class="ml">
+      ${models?`<p><span>この年の主なモデル</span><br>${esc(models)}</p>`:''}
+      ${longest?`<p><span>いちばん長く払ったもの</span><br>${esc(nameOf(longest.id))}の${label(longest.it)}（${longest.n}か月）</p>`:''}
+      ${pick.map(c=>`<p><span>${esc(nameOf(c.id))}・${label(c.it)}</span><q>「${esc(c.it.memo)}」</q></p>`).join('')}
+    </div>
+  </div></section>`;
+}
+
+function renderYear(y){
+  const st=stats(y),{rows,svc,total}=st;
+  labels(['参加メンバー','使われているサービス','この年に払った合計','1人あたり（年間）']);
+  $('#s1').textContent=rows.length+'人';
+  $('#s2').textContent=svc.length;
+  $('#s3').textContent=yen(total);if(st.cr)$('#l3').textContent=`この年に払った合計（うち追加 ${yen(st.cr)}）`;
+  $('#s4').textContent=rows.length?yen(total/rows.length):'–';
+  const max=Math.max(1,...svc.map(s=>s.users.size));
+  const rank=svc.length?svc.map(s=>{const c=s.users.size-s.live.size;return `<div class="row${s.live.size?'':' off'}"><div class="n">${esc(s.name)}${c?`<small class="cx">${s.live.size?'うち解約 '+c+'人':'解約済み'}</small>`:''}</div><div><div class="bar"><i style="width:${s.users.size/max*100}%;background:${col(s.name)}"></i></div>${faces([...s.users])}</div><div class="v">${s.users.size}人・${yen(s.sum)}</div></div>`}).join(''):'<p class="empty">まだ誰も記録していません。</p><p><button type="button" class="pri" data-go="me">わたしのAIを入れる</button></p>';
+  const tot=p=>yr(p.years?.[y],y)+crSum(crs(p,y),y);
+  const cards=rows.sort((a,b)=>tot(b[1])-tot(a[1])).map(([id,p])=>{
+    const its=p.years[y];
+    return `<article class="card"><h3>${esc(nameOf(id))}<small>${yen(mon(its,y))}/月</small></h3>${ptype(its,y)}<p class="yr">${esc(y)}年に払った額 ${yen(tot(p))}${crs(p,y).length?`（月額 ${yen(yr(its,y))}＋追加 ${yen(crSum(crs(p,y),y))}）`:''}</p>${groupItems(its,y)}${crItems(crs(p,y),y)}${[].map(it=>{
+      const n=span(it,y),off=ended(it,y)||!n;
+      const per=it.en?(it.st?startText(it.st):'')+ymText(it.en):startText(it.st);
+      const meta=[purs(it).map(esc).join('・'),esc(per),n&&n<12?n+'か月':''].filter(Boolean).join(' ・ ');
+      return `<div class="it${off?' off':''}" style="--sc:${col(it.s)}"><div class="t"><div>${label(it)}${it.en&&ended(it,y)?'<span class="tag">解約済み</span>':''}</div><span>${esc(priceText(it,y))}</span></div>
+      ${meta?`<div class="meta">${meta}</div>`:''}
+      ${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}</div>`}).join('')}</article>`;
+  }).join('');
+  $('#main').innerHTML=(y===String(NOW)?agoBox():'')+`<section class="sec"><h2>${esc(y)}年、よく使われているAI</h2><div class="rank">${rank}</div></section>
+  ${priceTL(y)}`;ptScroll();
+}
+
+/* 乗り換えの流れ：年をまたいだ記録をまとめて時系列に */
+function flowOf(p){
+  const seen=new Map();
+  for(const y of Object.keys(p.years||{}).sort())for(const it of p.years[y]){
+    const k=key(it.s)+'|'+(it.plan||'')+'|'+(it.st||y);
+    const o=seen.get(k);
+    if(!o)seen.set(k,{it,y});else if(it.en&&!o.it.en)o.it=it;
+  }
+  return [...seen.values()].sort((a,b)=>(ym(a.it.st)??a.y*12)-(ym(b.it.st)??b.y*12));
+}
+
+function renderTrend(){
+  const ys=yearsAll().slice().reverse();
+  const per=ys.map(y=>{const s=stats(y);return {y,n:s.rows.length,avg:s.rows.length?s.total/s.rows.length:0,svc:s.svc}});
+  const first=per[0],last=per[per.length-1];
+  labels(['記録した年数','これまでのサービス',(last?last.y+'年の':'')+'1人あたり（年間）','最初の年からの変化']);
+  $('#s1').textContent=ys.length+'年分';
+  $('#s2').textContent=new Set(per.flatMap(p=>p.svc.map(s=>key(s.name)))).size;
+  $('#s3').textContent=last?yen(last.avg):'–';
+  if(per.length>1&&first.avg){const d=Math.round(last.avg/first.avg*100-100);$('#s4').textContent=(d>=0?'+':'')+d+'%'}else $('#s4').textContent='–';
+  const mx=Math.max(1,...per.map(p=>p.avg));
+  const avgRows=per.map(p=>`<div class="row"><div class="n">${esc(p.y)}年</div><div class="bar"><i style="width:${p.avg/mx*100}%"></i></div><div class="v">${yen(p.avg)}・${p.n}人</div></div>`).join('');
+  const all=new Map();per.forEach(p=>p.svc.forEach(s=>{if(!all.has(key(s.name)))all.set(key(s.name),s.name)}));
+  const head=`<tr><th>サービス</th>${ys.map(y=>`<th>${esc(y)}</th>`).join('')}</tr>`;
+  const body=[...all].map(([k,n])=>`<tr><td>${esc(n)}</td>${per.map(p=>{const s=p.svc.find(x=>key(x.name)===k);return `<td>${s?s.users.size+'人':'—'}</td>`}).join('')}</tr>`).join('');
+  const flows=Object.entries(people).map(([id,p])=>{
+    const f=flowOf(p);if(!f.length)return '';
+    return `<article class="card"><h3>${esc(nameOf(id))}</h3><div class="flow">${f.map(({it},i)=>`${i?'<span class="ar" aria-hidden="true">→</span>':''}<span class="sv${it.en?' off':''}" style="--sc:${col(it.s)}">${label(it)}<small>${esc(startText(it.st)||'時期不明')}${it.en?esc(ymText(it.en)):''}</small></span>`).join('')}</div></article>`;
+  }).join('');
+  /* 料金表の移り変わり */
+  const py=yKeys(); // 料金表を記録した年だけ（記録のない年を今年の料金で埋めない）
+  const names=[...new Set(py.flatMap(y=>SVof(y).map(v=>v.n)))];
+  const pHead=`<tr><th>サービス</th>${py.map(y=>`<th>${esc(y)}</th>`).join('')}</tr>`;
+  const pBody=names.map(n=>`<tr><td>${esc(n)}</td>${py.map(y=>{const v=SVof(y).find(x=>x.n===n);return `<td>${v?v.p.filter(([,a])=>a).map(([pn,a])=>esc(pn)+' '+(v.c==='USD'?usd(a):yen(a))).join('<br>')||'無料':'—'}${v&&v.mdl?`<div class="meta">${esc(v.mdl)}</div>`:''}</td>`}).join('')}</tr>`).join('');
+  $('#main').innerHTML=agoBox()+`<section class="sec"><h2>1人あたりの年間支払いの移り変わり</h2><div class="rank">${avgRows}</div>${per.length<2?'<p class="empty">来年も記録すると、ここで比べられるようになります。</p>':''}</section>
+  <section class="sec"><h2>乗り換えの流れ</h2><p class="lead">使い始めた順に並べています。薄い色は解約したものです。</p><div class="cards">${flows||'<p class="empty">まだ記録がありません。</p>'}</div></section>
+  <section class="sec"><h2>サービスごとの利用者数</h2>${all.size?`<div class="scroll"><table class="tbl">${head}${body}</table></div>`:'<p class="empty">まだ記録がありません。</p>'}</section>
+  ${priceTL(null)}`;ptScroll();
+}
+
+/* ---------- form ---------- */
+function blank(){return {s:'',other:false,plan:null,input:false,p:[],st:'',en:'',d:'',r:0,memo:'',stPick:false,kind:'sub'}}
+F=blank();
+function customNames(){
+  const s=new Set();
+  for(const p of Object.values(people))for(const a of Object.values(p.years||{}))for(const i of a)if(i.s&&!svcDef(i.s))s.add(String(i.s).trim());
+  return [...s];
+}
+const chip=(v,lbl,on,extra='')=>`<button type="button" data-v="${esc(v)}" aria-pressed="${on}">${lbl}${extra}</button>`;
+function drawForm(){
+  const cn=customNames(),SV=SVof(editYear());
+  const dl=n=>`<i class="dot" style="background:${col(n)}" aria-hidden="true"></i>`+esc(n);
+  $('#cSvc').innerHTML=SV.map(s=>chip(s.n,dl(s.n),F.s===s.n&&!F.other)).join('')+cn.map(n=>chip(n,dl(n),F.s===n&&!F.other)).join('')+chip(OTHER,'＋その他',F.other);
+  $('#custom').hidden=!F.other;
+  const def=F.other?null:svcDef(F.s);
+  const showPlan=!!F.s||F.other;
+  $('#planF').hidden=!showPlan;
+  if(showPlan){
+    const ps=def?def.p:[];
+    $('#planNote').textContent=def?(def.c==='USD'?`ドル建て・1ドル＝${rateOf(editYear())}円で換算`:'円建て'):'';
+    $('#cPlan').innerHTML=ps.map(([n,a],i)=>chip(i,esc(n),F.plan===i&&!F.input,`<span class="pr">${a?(def.c==='USD'?usd(a):yen(a)):(n.includes('含む')?'':'¥0')}</span>`)).join('')+(def?'':chip('free','無料',F.plan==='free'&&!F.input))+chip(INPUT,'金額を入力',F.input);
+    $('#amtBox').hidden=!F.input;
+  }
+  $('#cPur').innerHTML=PUR.map(p=>chip(p,esc(p),F.p.includes(p))).join('');
+  if(document.activeElement?.id!=='sd')$('#sd').value=isD(F.st)?F.st:'';
+  if(document.activeElement?.id!=='ed')$('#ed').value=isD(F.en)?F.en:'';
+  $('#sdNote').hidden=!F.st||isD(F.st);$('#sdNote').textContent=F.st&&!isD(F.st)?`いまは「${ymText(F.st)}」まで記録されています。日付を入れると上書きします。`:'';
+  $('#edNote').hidden=!F.en||isD(F.en);$('#edNote').textContent=F.en&&!isD(F.en)?`いまは「${ymText(F.en)}」まで記録されています。日付を入れると上書きします。`:'';
+  const step2=showPlan&&(F.plan!==null||F.input);
+  ['#purF','#stF','#enF'].forEach(s=>$(s).hidden=!step2);
+  $('#fsub').hidden=!step2;$('#stepHint').hidden=step2;
+  const isCr=F.kind==='cr',picked=!!F.s||F.other;
+  $('#cKind').innerHTML=chip('sub','月額プラン',!isCr)+chip('cr','クレジット追加（単発）',isCr);
+  $('#kindF').hidden=editIdx>=0||crIdx>=0;
+  $('#crF').hidden=!(isCr&&picked);
+  if(isCr){$('#planF').hidden=true;['#purF','#stF','#enF'].forEach(s=>$(s).hidden=true);$('#fsub').hidden=!picked;$('#stepHint').hidden=picked}
+  $('#stepHint').textContent=isCr?'サービスを選ぶと、金額と払った月の欄が出ます。':'サービスとプランを選ぶと、続きの項目が出ます。';
+}
+function fillSelects(){}
+function resetForm(){F=blank();editIdx=-1;crIdx=-1;['#crAmt','#crMemo','#crD','#sd','#ed'].forEach(s=>$(s).value='');$('#custom').value='';$('#amt').value='';$('#amtC').value='';$('#err').hidden=true;$('#fsub').textContent='追加する';$('#f').hidden=true;$('#addBtn').hidden=false;drawForm()}
+
+function buildItem(){
+  const s=F.other?$('#custom').value.trim():F.s;
+  if(!s)return '使っているサービスを選んでください';
+  const def=F.other?null:svcDef(s);
+  let plan='',c='',m=0;
+  if(F.input){const v=$('#amt').value;if(v===''||+v<0)return '月額を入力してください';c=$('#amtC').value;m=c==='USD'?Math.round(+v*100)/100:Math.round(+v)}
+  else if(def&&typeof F.plan==='number'){const [n,a]=def.p[F.plan];plan=n;c=def.c==='USD'?'USD':'';m=a}
+  else if(F.plan==='free'){m=0}
+  else return 'プランを選んでください';
+  const st=F.st||'';
+  const en=F.en||'';
+  if(en&&st&&en<st)return '解約した日が、課金を始めた日より前になっています';
+  const it={s,plan,m,p:F.p.slice(),st};
+  if(F.d)it.d=F.d;if(F.r)it.r=F.r;if(F.memo)it.memo=F.memo;
+  if(c==='USD')it.c='USD';
+  if(en)it.en=en;
+  return it;
+}
+function loadItem(it){
+  F=blank();
+  const def=svcDef(it.s);
+  const asInput=()=>{F.input=true;$('#amt').value=it.m||0;$('#amtC').value=it.c==='USD'?'USD':''};
+  if(def){F.s=it.s;const i=def.p.findIndex(([n,a])=>n===it.plan&&a===+it.m&&(def.c==='USD')===(it.c==='USD'));if(i>=0)F.plan=i;else if(!+it.m&&!it.plan&&def.p[0][1]===0)F.plan=0;else asInput()}
+  else if(customNames().includes(it.s)){F.s=it.s;if(+it.m)asInput();else F.plan='free'}
+  else{F.other=true;$('#custom').value=it.s;if(+it.m)asInput();else F.plan='free'}
+  F.p=purs(it);F.d=it.d||'';F.r=it.r||0;F.memo=it.memo||'';
+  F.st=it.st||'';F.en=it.en||'';
+}
+
+function renderMine(){
+  const y=editYear();
+  $('#mineH').textContent=`わたしのAI（${y}年）`;
+  {const a=people[me]?.years?.[y]||[],mm=mon(a,y),cl=crs(people[me],y),isN=y===String(NOW),cm=isN?crSum(cl.filter(c=>String(c.at).slice(0,7)===nowYM()),y):0,ct=crSum(cl,y),yt=yr(a,y)+ct;
+   $('#mysum').innerHTML=`<div><b class="num">${yen(mm+cm)}</b><span>${isN?'今月の支払い':'いまの月額'}${cm?`（うち追加 ${yen(cm)}）`:''}</span></div><div><b class="num">${yen(yt)}</b><span>${esc(y)}年${isN?'の見込み':'に払った額'}${ct?`（うち追加 ${yen(ct)}）`:''}</span></div><div><b class="num">${yen(yt/365)}</b><span>1日あたり</span></div>`;}
+  const its=people[me]?.years?.[y]||[];
+  if(document.activeElement?.id==='cmText')return; // 書いている途中は描き直さない
+  $('#tl').innerHTML=timeline(its,y);
+  if(tlY!==y){tlY=y;requestAnimationFrame(()=>{$('#tl').scrollLeft=y===String(NOW)?Math.max(0,new Date().getMonth()*68-136):0})}
+  $('#mylist').innerHTML=its.length?groups(its,y).map(g=>{const it=g.last.it,i=g.last.i,mo=[...g.list].reverse().find(x=>x.it.memo);return `<div class="mi" style="--sc:${col(it.s)}"><div class="hd"><div><b>${label(it)}</b><span class="badge ${g.on?'on':'off'}">${g.status}</span><div class="meta">${esc(priceText(it,y))}${g.on&&+it.m&&dd(g.last.it.st,0)?' ・ 毎月'+dd(g.last.it.st,0)+'日に課金':''}</div></div><div class="acts"><button type="button" data-c="${i}">${it.memo?'コメントを直す':'コメント'}</button>${g.on?'':`<button type="button" data-a="${i}">復活</button>`}<button type="button" data-e="${i}">編集</button></div></div>
+    <div class="pers">期間${g.list.map(x=>`<button type="button" class="per${span(x.it,+y)&&!ended(x.it,+y)?' now':''}" data-e="${x.i}" aria-label="${label(x.it)}、${esc(perText(x.it,y))}を編集">${esc(perText(x.it,y))}</button>`).join('')}</div>
+    ${cmIdx===i?`<div class="cm"><textarea class="in" id="cmText" rows="2" maxlength="200" placeholder="${esc(it.s)}${it.plan?' '+esc(it.plan):''}について一言（例：これで仕事が半分になった）">${esc(it.memo||'')}</textarea><div class="acts"><button type="button" class="pri" data-cs="${i}">コメントを保存</button><button type="button" data-cx="1">やめる</button></div></div>`:(mo?`<p class="memo">${esc(mo.it.memo)}</p>`:'')}</div>`}).join(''):`<p class="empty">${y}年の記録はまだありません。</p>`;
+  {const cc=crCards(y);if(cc){if(!its.length)$('#mylist').innerHTML='';$('#mylist').insertAdjacentHTML('beforeend',cc)}}
+  const prev=Object.keys(people[me]?.years||{}).filter(k=>k<y&&people[me].years[k].length).sort().pop();
+  $('#copyPrev').hidden=!prev||its.length>0;$('#copyPrev').dataset.from=prev||'';
+  if(document.activeElement!==$('#nick'))$('#nick').value=people[me]?.nick||'';
+  drawForm();
+}
+
+function renderCard(y){
+  const st=stats(y);
+  $('#main').innerHTML=memento(y,st)||`<section class="sec"><h2>${esc(y)}年の記念カード</h2><p class="empty">この年の記録はまだありません。</p></section>`;
+}
+function render(){
+  const isMe=view==='me';
+  if(view!=='stats'&&sel==='trend')sel=String(NOW);
+  $('#views').querySelectorAll('button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('.band').hidden=isMe;$('#main').hidden=isMe;$('#mine').hidden=!isMe||!me;
+  if(!loaded){$('#fx').hidden=true;return}
+  tabs();
+  if(isMe){$('#fx').hidden=true;if(me)renderMine();else msg('「わたしのAI」は、サインインすると使えます。');return}
+  if(view==='card'){$('#fx').hidden=true;$('.band').hidden=true;renderCard(sel);return}
+  $('#fx').hidden=false;
+  $('#fx').textContent=sel==='trend'?'ドル建ての換算レート：'+yearsAll().slice().reverse().map(y=>y+'年は1ドル＝'+rateOf(y)+'円'+(YEARS[y]?'':'（仮）')).join('、'):'ドル建ての月額は1ドル＝'+rateOf(sel)+'円で円に換算しています（'+sel+'年の'+(YEARS[sel]?'平均レートで固定':'レートが決まるまでの仮の値')+'）。合計は、続けているものは年末まで、解約したものは解約した月までの分です。';
+  sel==='trend'?renderTrend():renderYear(sel);
+}
+function go(v){
+  if(!['me','stats','card'].includes(v)||v===view)return;
+  view=v;cmIdx=-1;resetForm();if(loaded)msg('');render();
+  window.scrollTo({top:0});$('#views [aria-current=page]')?.focus();
+}
+
+async function save(mut){
+  if(!db||!me||busy)return;busy=true;
+  const cur=people[me]||{};
+  const next={nick:cur.nick||'',years:JSON.parse(JSON.stringify(cur.years||{})),cr:JSON.parse(JSON.stringify(cur.cr||{}))};
+  mut(next);for(const k in next.cr){if(!(next.cr[k]||[]).length)delete next.cr[k];else if(!next.years[k])next.years[k]=[]}next.updated=Date.now();
+  people[me]=next;render();
+  try{await db.doc('people/'+me).set(next)}catch(e){msg('保存できませんでした。ログインし直してから、もう一度試してください。')}
+  busy=false;
+}
+
+/* ---------- events ---------- */
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+$('#main').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.y;cmIdx=-1;resetForm();render()});
+$('#cSvc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  if(v===OTHER){F.other=true;F.s=''}else{F.other=false;F.s=v}
+  F.plan=null;F.input=false;$('#amt').value='';$('#amtC').value=svcDef(F.s)?.c==='USD'?'USD':'';drawForm();if(F.other)$('#custom').focus()});
+$('#cPlan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  if(v===INPUT){F.input=true;F.plan=null}else{F.input=false;const nv=v==='free'?'free':+v;F.plan=F.plan===nv?null:nv}
+  drawForm();if(F.input)$('#amt').focus()});
+$('#cPur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;F.p=F.p.includes(v)?F.p.filter(x=>x!==v):[...F.p,v];drawForm()});
+$('#sd').addEventListener('change',e=>{F.st=e.target.value;drawForm()});
+$('#ed').addEventListener('change',e=>{F.en=e.target.value;drawForm()});
+$('#sdToday').addEventListener('click',()=>{F.st=today();drawForm()});
+$('#sdClear').addEventListener('click',()=>{F.st='';$('#sd').value='';drawForm()});
+$('#edClear').addEventListener('click',()=>{F.en='';$('#ed').value='';drawForm()});
+$('#crToday').addEventListener('click',()=>{$('#crD').value=today()});
+$('#f').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(F.kind==='cr'){submitCr();return}
+  const it=buildItem();
+  if(typeof it==='string'){$('#err').textContent=it;$('#err').hidden=false;return}
+  const y=editYear(),i=editIdx;
+  save(n=>{const a=n.years[y]=n.years[y]||[];i>=0?a[i]=it:a.push(it)});
+  resetForm();
+});
+$('#fcancel').addEventListener('click',resetForm);
+$('#mylist').addEventListener('click',e=>{
+  const y=editYear();const b=e.target.closest('button');if(!b)return;
+  const its=people[me]?.years?.[y]||[];
+  if(b.dataset.c!==undefined){cmIdx=+b.dataset.c;renderMine();const t=$('#cmText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}return}
+  if(b.dataset.cx!==undefined){cmIdx=-1;b.blur();renderMine();return}
+  if(b.dataset.cs!==undefined){const i=+b.dataset.cs,v=($('#cmText')?.value||'').trim();cmIdx=-1;b.blur();save(n=>{const it=n.years[y]?.[i];if(!it)return;if(v)it.memo=v;else delete it.memo});return}
+  if(b.dataset.a!==undefined){const src=its[+b.dataset.a];if(!src)return;loadItem(src);editIdx=-1;F.en='';F.memo='';F.st=y===String(NOW)?today():'';showForm();$('#fsub').textContent='復活として追加';$('#fcancel').hidden=false;$('#err').hidden=true;drawForm();$('#f').scrollIntoView({block:'start'})}
+  if(b.dataset.e!==undefined){editIdx=+b.dataset.e;loadItem(its[editIdx]);showForm();$('#fsub').textContent='更新する';$('#fcancel').hidden=false;$('#err').hidden=true;drawForm();$('#f').scrollIntoView({block:'start'})}
+  if(b.dataset.d!==undefined){
+    if(b.dataset.ok){const i=+b.dataset.d;cmIdx=-1;save(n=>n.years[y].splice(i,1));resetForm()}
+    else{b.dataset.ok='1';b.textContent='本当に削除';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='削除'}},4000)}
+  }
+});
+/* 前の年からコピー：続けているものだけ。コメントはその年ごとに書き直せるよう外す */
+$('#copyPrev').addEventListener('click',()=>{const from=$('#copyPrev').dataset.from,y=editYear();if(from)save(n=>{n.years[y]=JSON.parse(JSON.stringify(n.years[from].filter(i=>!ended(i,from)))).map(i=>{delete i.memo;return i})})});
+$('#nickSave').addEventListener('click',()=>save(n=>{n.nick=$('#nick').value.trim()}));
+
+/* ---------- ほかのAIアプリからの取り込み ---------- */
+function aiPrompt(y){
+  const s=snapOf(y);
+  const list=s.plans.map(v=>'- '+v.n+'：'+v.p.map(([n,a])=>n+' '+(v.c==='USD'?'$'+a:'¥'+a.toLocaleString('ja-JP'))).join(' / ')).join('\n');
+  return `「みんなのAI事情」という、友達どうしでAIサービスの使い方と月額を記録するページに、私の${y}年の利用状況を入れたいです。
+私が${y}年に使ったAIサービスを1つずつ質問して確かめてから、最後に下の形のJSONだけを返してください（説明文はいりません）。
+
+{"year":"${y}","items":[{"s":"サービス名","plan":"プラン名","m":月額の数字,"c":"USD","p":["用途"],"st":"YYYY-MM-DD","en":"YYYY-MM-DD","memo":"一言"}]}
+
+・s と plan は、下の一覧にあるものはその表記のまま。一覧にないサービスは正式な名前で
+・m は月額の数字だけ。ドルで払っているならドルのまま書いて "c":"USD" をつけ、円なら c は書かない
+・一覧のプランを公式の料金で使っているなら m は省いてよい
+・p（用途）は次から選ぶ：${PUR.join('、')}
+・st は最初に課金した日、en は解約した日（YYYY-MM-DD。日が分からなければ YYYY-MM。続けているなら en は書かない）
+・memo は一言の感想（なくてもよい）
+
+サービスとプラン（${s.asof}の月額）：
+${list}`;
+}
+const same=(x,it)=>key(x.s)===key(it.s)&&(x.plan||'')===(it.plan||'')&&(x.st||'')===(it.st||'');
+function parseAI(txt){
+  const s=String(txt||'');
+  const fence=/```(?:json)?\s*([\s\S]*?)```/.exec(s);
+  const a=s.indexOf('{'),b=s.lastIndexOf('}'),c=s.indexOf('['),d=s.lastIndexOf(']');
+  const cands=[fence&&fence[1],a>=0&&b>a?s.slice(a,b+1):null,c>=0&&d>c?s.slice(c,d+1):null].filter(Boolean);
+  let o=null;for(const t of cands){try{o=JSON.parse(t);break}catch{}}
+  if(!o)return '読み取れませんでした。AIの返事の { から } までが入っているか確かめてください。';
+  const arr=Array.isArray(o)?o:Array.isArray(o.items)?o.items:null;
+  if(!arr||!arr.length)return '記録が1件も見つかりませんでした。';
+  const oy=String(o.year||'');
+  const y=/^\d{4}$/.test(oy)&&+oy>=2019&&+oy<=NOW+1?oy:editYear();
+  const okYM=v=>/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(String(v||''))?String(v):'';
+  const out=[];
+  for(const r of arr.slice(0,30)){
+    if(!r||typeof r!=='object')continue;
+    let sv=String(r.s??r.service??'').trim().slice(0,40);if(!sv)continue;
+    const def=SVof(y).find(v=>key(v.n)===key(sv));if(def)sv=def.n;
+    let plan=String(r.plan??'').trim().slice(0,40);
+    const given=r.m!==undefined&&r.m!==null&&r.m!=='';
+    let m=given?Number(r.m):NaN;
+    let cur=String(r.c||'').toUpperCase()==='USD'?'USD':'';
+    if(def){const pp=def.p.find(([n])=>key(n)===key(plan));if(pp){plan=pp[0];if(!given){m=pp[1];cur=def.c==='USD'?'USD':''}}}
+    if(!Number.isFinite(m)||m<0)m=0;
+    m=cur==='USD'?Math.round(m*100)/100:Math.round(m);
+    const p=[...new Set((Array.isArray(r.p)?r.p:[]).map(x=>String(x).trim()).filter(x=>PUR.includes(x)))];
+    const it={s:sv,plan,m,p,st:okYM(r.st)};
+    if(cur)it.c='USD';
+    const en=okYM(r.en);if(en.length>=7&&!(it.st&&ym(en)<ym(it.st)))it.en=en;
+    const memo=String(r.memo||'').trim().slice(0,200);if(memo)it.memo=memo;
+    out.push(it);
+  }
+  if(!out.length)return 'サービス名が入った記録が見つかりませんでした。';
+  return {y,items:out};
+}
+let AI=null;if($('#aiCopy')){
+const aiClear=()=>{AI=null;$('#aiPrev').innerHTML='';$('#aiActs').hidden=true};
+$('#aiCopy').addEventListener('click',async()=>{
+  const t=$('#aiPrompt'),bt=$('#aiCopy');
+  try{await navigator.clipboard.writeText(t.value);bt.textContent='コピーしました'}
+  catch{t.hidden=false;$('#aiShow').setAttribute('aria-expanded','true');$('#aiShow').textContent='中身を閉じる';t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch{}bt.textContent=ok?'コピーしました':'選択しました。コピーしてください'}
+  setTimeout(()=>{bt.textContent='頼み文をコピー'},2500);
+});
+$('#aiRead').addEventListener('click',()=>{
+  aiClear();
+  const r=parseAI($('#aiPaste').value);
+  if(typeof r==='string'){$('#aiErr').textContent=r;$('#aiErr').hidden=false;return}
+  $('#aiErr').hidden=true;AI=r;
+  const cur=people[me]?.years?.[r.y]||[];
+  $('#aiPrev').innerHTML=`<p class="meta">${esc(r.y)}年の記録として、次の${r.items.length}件を取り込みます。サービス・プラン・使い始めが同じ記録は置き換えます。</p>`+r.items.map(it=>{
+    const rep=cur.some(x=>same(x,it));
+    const meta=[esc(priceText(it,r.y)),it.st?esc(startText(it.st)):'',it.en?'解約 '+esc(ymText(it.en)):'',rep?'置き換え':''].filter(Boolean).join(' ・ ');
+    return `<div class="mi"><b>${label(it)}</b> <span class="meta">${meta}</span>${purs(it).length?`<div class="meta">${purs(it).map(esc).join('・')}</div>`:''}${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}</div>`;
+  }).join('');
+  $('#aiActs').hidden=false;
+});
+$('#aiCancel').addEventListener('click',aiClear);
+$('#aiShow').addEventListener('click',()=>{const t=$('#aiPrompt'),b=$('#aiShow');t.hidden=!t.hidden;b.setAttribute('aria-expanded',String(!t.hidden));b.textContent=t.hidden?'中身を見る':'中身を閉じる'});
+$('#aiGo').addEventListener('click',()=>{
+  if(!AI||busy)return;
+  const {y,items}=AI;aiClear();sel=y;cmIdx=-1;resetForm();
+  save(n=>{const a=n.years[y]=n.years[y]||[];for(const it of items){const i=a.findIndex(x=>same(x,it));i>=0?a[i]=it:a.push(it)}});
+  $('#aiPaste').value='';
+  $('#aiPrev').innerHTML=`<p class="meta">${esc(y)}年の記録に取り込みました。</p>`;
+});
+}
+
+/* ---------- 色・顔ぶれ・タイプ・ストーリー ---------- */
+const BRAND={chatgpt:'#10a37f',claude:'#d97757',gemini:'#4285f4',perplexity:'#20808d',microsoftcopilot:'#0078d4',grok:'#71717a',githubcopilot:'#8250df',cursor:'#52525b',notebooklm:'#e37400',midjourney:'#c026d3'};
+const hsh=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))>>>0;return h};
+const col=n=>BRAND[key(n)]||`hsl(${hsh(key(n))%360} 55% 45%)`;
+const faces=ids=>`<div class="faces">${ids.slice(0,8).map(id=>`<span class="av" title="${esc(nameOf(id))}" style="background:hsl(${hsh(id)%360} 45% 40%)">${esc([...nameOf(id)][0]||'?')}</span>`).join('')}${ids.length>8?`<span class="av more">+${ids.length-8}</span>`:''}</div>`;
+function stOpts(){
+  const rel=k=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-k);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+  return [['今月',rel(0)],['先月',rel(1)],['3か月前',rel(3)],['半年前',rel(6)],['1年前',rel(12)],['わからない','']];
+}
+function typeOf(its,y){
+  const live=(its||[]).filter(i=>span(i,y));if(!live.length)return null;
+  const m=mon(its,y),paidN=live.filter(i=>+i.m).length,endN=live.filter(i=>ended(i,y)).length,svc=new Set(live.map(i=>key(i.s))).size;
+  const cnt={};live.forEach(i=>purs(i).forEach(p=>cnt[p]=(cnt[p]||0)+1));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  if(m>=15000)return {t:'課金ガチ勢',d:'毎月1万5千円以上をAIに'};
+  if(endN>=2)return {t:'乗り換え魔',d:'この年、2つ以上を解約して乗り換え'};
+  if(!paidN)return {t:'無料で使い倒す派',d:'お金をかけずに使いこなす'};
+  if(svc>=4)return {t:'AIコレクター',d:svc+'つのサービスを使い分け'};
+  if(svc===1)return {t:'一途派',d:'ひとつのAIにしぼって使う'};
+  if(top&&top[1]>=2)return {t:top[0]+'の人',d:'いちばん多い用途は'+top[0]};
+  return {t:'バランス型',d:'いろいろな用途に少しずつ'};
+}
+const ptype=(its,y)=>{const t=typeOf(its,y);return t?`<p class="ptype"><b>${esc(t.t)}</b>${esc(t.d)}</p>`:''};
+function storySlides(y){
+  const {rows,svc,total,cr}=stats(y);if(!rows.length)return [];
+  const S=[];
+  S.push(`<p class="sk">みんなのAI事情</p><p class="sy">${esc(y)}</p><p class="ss">この1年、みんなはAIとどう過ごした？</p>`);
+  S.push(`<p class="sk">参加したのは</p><p class="sbig">${rows.length}人</p><p class="ss">みんなで払った合計<br><b class="smid">${yen(total)}</b></p><p class="ss">1人あたり ${yen(total/rows.length)}</p>${cr?`<p class="ss">うちクレジット追加 ${yen(cr)}</p>`:''}`);
+  if(svc.length)S.push(`<p class="sk">いちばん使われたAIは</p><p><span class="schip" style="background:${col(svc[0].name)}">${esc(svc[0].name)}</span></p><p class="ss">${svc[0].users.size}人が使っていました</p>${svc.length>1?`<ol class="slist">${svc.slice(0,5).map((s,i)=>`<li><b>${i+1}.</b> ${esc(s.name)}<small>${s.users.size}人</small></li>`).join('')}</ol>`:''}`);
+  for(const [id,p] of rows){
+    const its=p.years[y],t=typeOf(its,y);
+    S.push(`<p class="sk">${esc(nameOf(id))}は</p><p class="sbig">${esc(t?t.t:'—')}</p>${t?`<p class="ss">${esc(t.d)}</p>`:''}<p class="ss">月 ${yen(mon(its,y))} ・ 年 ${yen(yr(its,y))}</p><p>${its.filter(i=>span(i,y)).map(i=>`<span class="schip sm" style="background:${col(i.s)}">${label(i)}</span>`).join('')}</p>`);
+  }
+  let lg=null;for(const [id,p] of rows)for(const it of p.years[y]){const n=span(it,y);if(n&&+it.m&&(!lg||n>lg.n))lg={n,id,it}}
+  if(lg)S.push(`<p class="sk">いちばん長く払ったのは</p><p class="sbig">${esc(nameOf(lg.id))}</p><p><span class="schip" style="background:${col(lg.it.s)}">${label(lg.it)}</span></p><p class="ss">${lg.n}か月</p>`);
+  const cm=[];for(const [id,p] of rows)for(const it of p.years[y])if(it.memo)cm.push({id,it});
+  if(cm.length)S.push(`<p class="sk">みんなのひとこと</p>${cm.slice(0,3).map(c=>`<p class="ss">「${esc(c.it.memo)}」<br><small>— ${esc(nameOf(c.id))}・${label(c.it)}</small></p>`).join('')}`);
+  const models=snapOf(y).plans.filter(v=>v.mdl&&!v.mdl.includes('各社')).slice(0,3).map(v=>esc(v.mdl.split(' / ')[0])).join('<br>');
+  S.push(`${models?`<p class="sk">${esc(y)}年の主なモデル</p><p class="ss">${models}</p>`:''}<p class="sbig">また来年も<br>記録しよう</p>`);
+  return S;
+}
+let SS=[],SI=0,sLast=null;
+function showSlide(){
+  $('#sbars').innerHTML=SS.map((_,i)=>`<i class="${i<SI?'done':i===SI?'on':''}"></i>`).join('');
+  $('#sbody').innerHTML=SS[SI];$('#sframe').dataset.k=SI%4;
+  $('#sn').setAttribute('aria-label',SI<SS.length-1?`次へ（${SI+1}/${SS.length}）`:'閉じる');
+}
+function openStory(y,btn){SS=storySlides(y);if(!SS.length)return;SI=0;sLast=btn;$('#story').hidden=false;document.body.style.overflow='hidden';showSlide();$('#sn').focus()}
+function closeStory(){$('#story').hidden=true;document.body.style.overflow='';sLast?.focus()}
+$('#sn').addEventListener('click',()=>{if(SI<SS.length-1){SI++;showSlide()}else closeStory()});
+$('#sp').addEventListener('click',()=>{if(SI>0){SI--;showSlide()}});
+$('#sx').addEventListener('click',closeStory);
+document.addEventListener('keydown',e=>{if($('#story').hidden)return;if(e.key==='Escape')closeStory();else if(e.key==='ArrowRight')$('#sn').click();else if(e.key==='ArrowLeft')$('#sp').click()});
+$('#main').addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(b)openStory(b.dataset.story,b)});
+
+/* ---------- 年表 ---------- */
+let tlY=null,crIdx=-1,crOrigY='';
+/* ---------- クレジット追加（単発） ---------- */
+const crs=(p,y)=>(p?.cr?.[y]||[]);
+const crSum=(a,y)=>(a||[]).reduce((t,c)=>t+jpy(c,y),0);
+const crAmt=c=>c.c==='USD'?usd(c.m):yen(c.m);
+const crGroups=a=>{const m=new Map();a.forEach((c,i)=>{const k=key(c.s);const g=m.get(k)||[];g.push({c,i});m.set(k,g)});return [...m.values()]};
+function crItems(a,y){
+  return crGroups(a).map(g=>{const s=g[0].c.s,sum=g.reduce((t,x)=>t+jpy(x.c,y),0),mo=[...g].reverse().find(x=>x.c.memo);
+    return `<div class="it" style="--sc:${col(s)}"><div class="t"><div>${esc(s)}<span class="badge cr">クレジット追加</span></div><span>${yen(sum)}</span></div><div class="meta">${g.length}回 ・ ${g.map(x=>esc(mdText(x.c.at))+' '+esc(crAmt(x.c))).join('、')}</div>${mo?`<p class="memo">${esc(mo.c.memo)}</p>`:''}</div>`}).join('');
+}
+function crCards(y){
+  const a=crs(people[me],y);if(!a.length)return '';
+  return crGroups(a).map(g=>{const s=g[0].c.s,sum=g.reduce((t,x)=>t+jpy(x.c,y),0),mo=[...g].reverse().find(x=>x.c.memo);
+    return `<div class="mi" style="--sc:${col(s)}"><div class="hd"><div><b>${esc(s)}</b><span class="badge cr">クレジット追加</span><div class="meta">${g.length}回・合計 ${yen(sum)}</div></div></div><div class="pers">${g.map(x=>`<button type="button" class="per" data-cr="${x.i}" aria-label="${esc(s)}のクレジット追加を編集">${esc(mdText(x.c.at))} ${esc(crAmt(x.c))}</button>`).join('')}</div>${mo?`<p class="memo">${esc(mo.c.memo)}</p>`:''}</div>`}).join('');
+}
+function crDefaults(){
+  if(!$('#crD').value&&editYear()===String(NOW))$('#crD').value=today();
+}
+function submitCr(){
+  const err=t=>{$('#err').textContent=t;$('#err').hidden=false};
+  const s=(F.other?$('#custom').value.trim():F.s).slice(0,40);
+  if(!s)return err('サービスを選んでください');
+  const v=$('#crAmt').value;if(v===''||!(+v>0))return err('金額を入力してください');
+  const dt=$('#crD').value;if(!isD(dt))return err('払った日を選んでください');const y=dt.slice(0,4);
+  const c=$('#crC').value==='USD';
+  const it={s,m:c?Math.round(+v*100)/100:Math.round(+v),at:dt};
+  if(c)it.c='USD';
+  const memo=$('#crMemo').value.trim().slice(0,100);if(memo)it.memo=memo;
+  const i=crIdx,oy=crOrigY;
+  save(n=>{if(i>=0&&n.cr[oy])n.cr[oy].splice(i,1);(n.cr[y]=n.cr[y]||[]).push(it);n.cr[y].sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0)});
+  sel=y;resetForm();
+}
+function editCr(y,i){
+  const c=crs(people[me],y)[i];if(!c)return;
+  resetForm();F.kind='cr';crIdx=i;crOrigY=y;
+  if(svcDef(c.s)||customNames().includes(c.s))F.s=c.s;else{F.other=true;$('#custom').value=c.s}
+  $('#crAmt').value=c.m;$('#crC').value=c.c==='USD'?'USD':'';
+  $('#crD').value=isD(c.at)?c.at:'';$('#crMemo').value=c.memo||'';
+  showForm();$('#fsub').textContent='更新する';$('#err').hidden=true;drawForm();$('#f').scrollIntoView({block:'start'});
+}
+$('#cKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.kind=b.dataset.v==='cr'?'cr':'sub';if(F.kind==='cr')crDefaults();$('#err').hidden=true;drawForm()});
+$('#cSvc').addEventListener('click',()=>{if(F.kind==='cr'){crDefaults();if(!$('#crAmt').value)$('#crC').value=svcDef(F.s)?.c==='USD'?'USD':''}});
+$('#mylist').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(b)editCr(editYear(),+b.dataset.cr)});
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(b)editCr(editYear(),+b.dataset.cr)});
+function showForm(){$('#f').hidden=false;$('#addBtn').hidden=true;const d=$('#fdel');d.hidden=editIdx<0&&crIdx<0;delete d.dataset.ok;d.textContent='この記録を削除'}
+function groups(its,y){
+  const Y=+y,m=new Map();
+  (its||[]).forEach((it,i)=>{const k=key(it.s)+'|'+(it.plan||'');const g=m.get(k)||{list:[]};g.list.push({it,i});m.set(k,g)});
+  return [...m.values()].map(g=>{
+    g.list.sort((a,b)=>(ym(a.it.st)??-1)-(ym(b.it.st)??-1));
+    g.last=g.list[g.list.length-1];
+    g.on=g.list.some(({it})=>span(it,Y)&&!ended(it,Y));
+    g.status=g.on?(+g.last.it.m?'課金中':'無料で利用中'):'解約中';
+    return g;
+  }).sort((a,b)=>(b.on-a.on)||((ym(a.list[0].it.st)??-1)-(ym(b.list[0].it.st)??-1)));
+}
+/* 年表用：サービスごとにまとめる（プランが変わっても同じ行） */
+function sgroups(its,y){
+  const Y=+y,m=new Map();
+  (its||[]).forEach((it,i)=>{const k=key(it.s);const g=m.get(k)||{list:[]};g.list.push({it,i});m.set(k,g)});
+  return [...m.values()].map(g=>{
+    g.list.sort((a,b)=>String(a.it.st||'').localeCompare(String(b.it.st||'')));
+    g.last=g.list[g.list.length-1];
+    const act=g.list.filter(({it})=>span(it,Y)&&!ended(it,Y));
+    g.on=act.length>0;
+    g.status=act.some(({it})=>+it.m)?'課金中':g.on?'無料で利用中':'解約中';
+    return g;
+  }).sort((a,b)=>(b.on-a.on)||String(a.list[0].it.st||'').localeCompare(String(b.list[0].it.st||'')));
+}
+function perText(it,y){
+  const f=s=>{const v=ym(s);if(v==null)return '';const yy=Math.floor(v/12);return (String(yy)===String(y)?'':yy+'年')+(v%12+1)+'月'+(dd(s,0)?dd(s,0)+'日':'')};
+  return f(it.st)+'〜'+(it.en?f(it.en):'');
+}
+function groupItems(its,y){
+  return groups(its,y).filter(g=>g.list.some(x=>span(x.it,+y))).map(g=>{
+    const it=g.last.it,months=g.list.reduce((t,x)=>t+span(x.it,+y),0);
+    const pur=[...new Set(g.list.flatMap(x=>purs(x.it)))];
+    const meta=[pur.map(esc).join('・'),g.list.filter(x=>span(x.it,+y)).map(x=>esc(perText(x.it,y))).join('、'),months&&months<12?months+'か月':''].filter(Boolean).join(' ・ ');
+    const mo=[...g.list].reverse().find(x=>x.it.memo);
+    return `<div class="it${g.on?'':' off'}" style="--sc:${col(it.s)}"><div class="t"><div>${label(it)}<span class="badge ${g.on?'on':'off'}">${g.status}</span></div><span>${esc(priceText(it,y))}</span></div>${meta?`<div class="meta">${meta}</div>`:''}${mo?`<p class="memo">${esc(mo.it.memo)}</p>`:''}</div>`;
+  }).join('');
+}
+$('#fdel').addEventListener('click',()=>{
+  const d=$('#fdel');if(editIdx<0&&crIdx<0)return;
+  if(!d.dataset.ok){d.dataset.ok='1';d.textContent='本当に削除';setTimeout(()=>{if(d.dataset.ok){delete d.dataset.ok;d.textContent='この記録を削除'}},4000);return}
+  if(crIdx>=0){const i=crIdx,oy=crOrigY;resetForm();save(n=>{n.cr?.[oy]?.splice(i,1)});return}
+  const i=editIdx,y=editYear();cmIdx=-1;resetForm();save(n=>{n.years[y]?.splice(i,1)});
+});
+function timeline(its,y){
+  const Y=+y,c0=Y*12,cw=68,d=new Date(),isNow=Y===d.getFullYear(),nm=d.getMonth();
+  const nowX=isNow?(nm+(d.getDate()-1)/31)*cw:null;
+  const head=`<div class="tlh"><span class="tll">${esc(y)}年</span>${[...Array(12)].map((_,m)=>`<span class="${isNow&&m===nm?'cur':''}">${m+1}月</span>`).join('')}</div>`;
+  const gs=sgroups(its,y).filter(g=>g.list.some(x=>span(x.it,Y)));
+  if(!gs.length&&!crs(people[me],y).length)return `<div class="tlg">${head}</div><p class="tle">この年の記録はまだありません。下の「記録を追加」から入れられます。</p>`;
+  const bar=({it,i})=>{
+    const s0=ym(it.st),e0=ym(it.en);
+    const a=Math.max(s0??c0,c0)-c0,b=Math.min(e0??c0+11,c0+11)-c0;
+    const af=s0!=null&&s0>=c0?(dd(it.st,1)-1)/31:0,bf=e0!=null&&e0<=c0+11?dd(it.en,31)/31:1;
+    const cls=['tlb',+it.m?'':'free',ended(it,Y)?'ended':'',(s0??c0-1)<c0?'pre':'',(e0==null||e0>c0+11)?'cont':''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-e="${i}" style="left:${(a+af)*cw+2}px;width:${Math.max(26,(b+bf-a-af)*cw-4)}px;--sc:${col(it.s)}" aria-label="${label(it)}、${esc(perText(it,y))}。編集する" title="${esc((it.plan?it.plan+' ':'')+priceText(it,y))}">${esc(it.plan||(+it.m?priceText(it,y):'無料'))}</button>`;
+  };
+  const body=gs.map(g=>`<div class="tlr"><span class="tll" title="${esc(g.last.it.s)}"><span>${esc(g.last.it.s)}</span><small class="tls${g.on?' on':''}">${g.status}</small></span><div class="tlt">${nowX!=null?`<i class="tlnow" style="left:${nowX}px"></i>`:''}${g.list.filter(x=>span(x.it,Y)).map(bar).join('')}</div></div>`).join('');
+  const cl=crs(people[me],y),used={};
+  const crRow=cl.length?`<div class="tlr"><span class="tll"><span>クレジット追加</span><small class="tls">${cl.length}回</small></span><div class="tlt">${nowX!=null?`<i class="tlnow" style="left:${nowX}px"></i>`:''}${cl.map((c,i)=>{const mo=(+String(c.at).split('-')[1]||1)-1,day=dd(c.at,16),n=used[c.at]=(used[c.at]||0)+1;return `<button type="button" class="tld" data-cr="${i}" style="left:${(mo+(day-0.5)/31)*cw-15+(n-1)*10}px;--sc:${col(c.s)}" aria-label="${esc(c.s)}のクレジット追加、${esc(mdText(c.at))}、${esc(crAmt(c))}。編集する">＋</button>`}).join('')}</div></div>`:'';
+  return `<div class="tlg">${head}${body}${crRow}</div>`;
+}
+$('#tl').addEventListener('click',e=>{
+  const b=e.target.closest('[data-e]');if(!b)return;
+  const its=people[me]?.years?.[editYear()]||[],i=+b.dataset.e;if(!its[i])return;
+  cmIdx=-1;editIdx=i;loadItem(its[i]);showForm();$('#fsub').textContent='更新する';$('#err').hidden=true;drawForm();$('#f').scrollIntoView({block:'start'});
+});
+$('#addBtn').addEventListener('click',()=>{resetForm();showForm();$('#f').scrollIntoView({block:'nearest'});$('#cSvc button')?.focus()});
+
+/* ---------- 料金とモデルの年表 ---------- */
+let PT=null;
+const GENRES=[
+ ['チャット',['ChatGPT','Claude','Gemini','Microsoft Copilot','Grok','DeepSeek']],
+ ['検索・リサーチ・エージェント',['Perplexity','Felo','Genspark','Manus','Muse（Meta）','NotebookLM']],
+ ['開発・コーディング',['GitHub Copilot','Cursor','Windsurf（Devin Desktop）','Lovable','Muse Code（Meta）']],
+ ['仕事・資料作り',['Notion AI','Gamma']],
+ ['画像・動画',['Midjourney','Runway','Kling AI','Higgsfield']],
+ ['音楽・音声',['Suno','ElevenLabs']]
+];
+/* サービス開始日と、主な新しいモデル・技術。新しいものが出たら ev に足す */
+const SVCINFO={
+ 'ChatGPT':{st:'2022-11-30',note:'ChatGPT 公開（GPT-3.5）',ev:[['2023-10-19','画像生成（DALL·E 3）','img'],['2024-12-09','動画生成 Sora','img'],['2025-03-25','GPT-4o の画像生成（ジブリ風が話題に）','img'],['2025-09-30','Sora 2','img'],['2023-03-14','GPT-4'],['2024-05-13','GPT-4o'],['2024-09-12','o1（じっくり考えるモデル）'],['2025-08-07','GPT-5'],['2026-07-09','GPT-5.6'],['2026-10-07','GPT-6 を全員に公開']]},
+ 'Claude':{st:'2023-07-11',note:'claude.ai 公開（Claude 2）',jp:['2023-10-16','日本を含む95の国と地域で使えるように'],ev:[['2024-03-04','Claude 3'],['2024-06-20','Claude 3.5 Sonnet'],['2025-02-24','Claude 3.7 Sonnet・Claude Code（プレビュー）'],['2025-05-22','Claude 4'],['2025-11-24','Claude Opus 4.5'],['2026-06-09','Claude Fable 5'],['2026-06-30','Claude Sonnet 5'],['2026-07-24','Claude Opus 5']]},
+ 'Gemini':{st:'2023-03-21',note:'Bard 公開（米国・英国）',jp:['2023-05-10','Bard が日本語に対応'],ev:[['2024-02-01','画像生成（Imagen 2）','img'],['2025-05-20','動画生成 Veo 3','img'],['2025-08-26','Nano Banana（画像編集）','img'],['2023-12-06','Gemini 1.0'],['2024-02-08','Bard から Gemini に改名'],['2024-12-11','Gemini 2.0'],['2025-03-25','Gemini 2.5 Pro'],['2025-11-18','Gemini 3 Pro'],['2026-02','Gemini 3.1 Pro'],['2026-10-01','Gemini 4 発表']]},
+ 'Microsoft Copilot':{st:'2023-02-07',note:'Bing Chat 公開',ev:[['2023-03-21','Bing Image Creator（画像生成）','img'],['2023-11-15','Copilot に改名'],['2024-01-15','Copilot Pro']]},
+ 'Grok':{st:'2023-11-04',note:'Grok 発表（X Premium+ 向け）',ev:[['2024-08-14','画像生成（Grok-2）','img'],['2025-08-04','Grok Imagine（画像・動画）','img'],['2026-02-02','Grok Imagine 1.0','img'],['2025-02-17','Grok 3'],['2025-07-09','Grok 4']]},
+ 'DeepSeek':{st:'2023-11',note:'DeepSeek Chat 公開',ev:[['2024-12-26','DeepSeek-V3'],['2025-01-20','DeepSeek-R1（世界的に話題に）']]},
+ 'Perplexity':{st:'2022-12-07',note:'Perplexity 公開',ev:[['2025-07-09','Comet（AIブラウザ）']]},
+ 'Felo':{st:'2024-07',note:'Felo 公開（日本発のAI検索）',ev:[['2025-01','Search Agent']]},
+ 'Genspark':{st:'2024-06-18',note:'AI検索として公開',ev:[['2025-04-24','Super Agent に転換'],['2026-03-12','Genspark Claw（AI社員）']]},
+ 'Manus':{st:'2025-03-06',note:'Manus 公開（招待制）',ev:[['2025-12','Meta が買収を発表']]},
+ 'NotebookLM':{st:'2023-07-12',note:'NotebookLM 公開（米国）',jp:['2024-06-06','日本を含む200以上の国と地域で提供開始'],ev:[['2024-06','日本でも公開'],['2024-09-11','音声解説（Audio Overview）']]},
+ 'GitHub Copilot':{st:'2021-06-29',note:'テクニカルプレビュー公開',ev:[['2022-06-21','有料版として正式公開'],['2024-12-18','無料プラン']]},
+ 'Cursor':{st:'2023-03',note:'Cursor 公開',ev:[['2025-06','Cursor 1.0'],['2026-11-30','アプリ名が Grok Build に']]},
+ 'Windsurf（Devin Desktop）':{st:'2024-11-13',note:'Windsurf 公開',ev:[['2026-03-19','料金を改定（Pro $20・Max 新設）']]},
+ 'Lovable':{st:'2024-11-21',note:'Lovable 公開（GPT Engineer から改名）',ev:[]},
+ 'Notion AI':{st:'2023-02-22',note:'Notion AI 正式公開',ev:[]},
+ 'Gamma':{st:'2023-03',note:'AIで資料を作る機能を公開',ev:[]},
+ 'Midjourney':{st:'2022-07-12',note:'オープンベータ公開',ev:[['2025-06-18','動画生成 V1','img'],['2023-03-15','V5'],['2023-12-21','V6'],['2025-04-03','V7']]},
+ 'Runway':{st:'2023-02-06',note:'Gen-1（動画生成）発表',ev:[['2023-03-20','Gen-2'],['2024-06-17','Gen-3 Alpha'],['2025-03-31','Gen-4']]},
+ 'Kling AI':{st:'2024-06-06',note:'Kling 公開',jp:['2024-07-24','国際版を公開（日本でも使えるように）'],ev:[['2025-04-15','Kling 2.0']]},
+ 'Muse（Meta）':{st:'2026-09-08',note:'Meta のパーソナル AI エージェントとして公開（米国）',jp:['2026-10-23','日本で提供開始'],ev:[]},
+ 'Muse Code（Meta）':{st:'2026-08-05',note:'コーディングエージェントのベータ版を公開',ev:[['2026-09-01','ベータ終了、月額プラン開始']]},
+ 'Higgsfield':{st:'2024-04-03',note:'最初のアプリ Diffuse を公開',ev:[['2025-03','動画制作プラットフォームとして公開']]},
+ 'Suno':{st:'2023-12-20',note:'Suno 公開（Microsoft Copilot と連携）',ev:[['2024-03-21','v3'],['2024-11-19','v4'],['2025-09-23','v5']]},
+ 'ElevenLabs':{st:'2023-01-23',note:'ベータ公開',ev:[['2025-06-05','Eleven v3']]}
+};
+const AX0=2021*12,MW=22;
+const xOf=s=>{const p=String(s).split('-').map(Number),y=p[0],m=(p[1]||7)-1,d=p[2]||15;return (y*12+m-AX0+(d-1)/dim(y,m))*MW};
+const dText=d=>{const p=String(d).split('-');return p[0]+'年'+(p[1]?+p[1]+'月':'')+(p[2]?+p[2]+'日':(p[1]?'ごろ':''))};
+function evDetail(k,n,i){
+  const s=SVCINFO[n];if(!s)return '';
+  const jp=k==='S'&&LANG==='ja'&&s.jp,e=k==='S'?(jp?[s.jp[0],s.jp[1]+'（最初の公開：'+dText(s.st)+'・'+s.note+'）']:[s.st,s.note]):(s.ev[i]||[]),[d,t]=e;if(!d)return '';
+  return `<div class="ptdet" style="--sc:${col(n)}"><div class="ptdh"><b>${esc(n)}</b><span>${esc(dText(d))}</span></div><p>${k==='S'?'サービス開始：':e[2]==='img'?'画像・動画の機能：':'新しいモデル・技術：'}${esc(t)}</p></div>`;
+}
+function priceTL(cur){
+  if($('#ptpop'))$('#ptpop').hidden=true;PT=null;
+  const ys=yKeys(),all=[...new Set([...Object.keys(SVCINFO),...ys.flatMap(y=>YEARS[y].plans.map(v=>v.n))])],known=new Set(GENRES.flatMap(g=>g[1]));
+  const gs=[...GENRES,['その他',all.filter(n=>!known.has(n))]];
+  const xNow=xOf(today()),W=xOf('2027-01-01')+30,yrs=[2021,2022,2023,2024,2025,2026];
+  const grid=yrs.map(y=>`<i class="ptgl" style="left:${xOf(y+'-01-01')}px"></i>`).join('')+`<i class="ptnow" style="left:${xNow}px"></i>`;
+  const head=`<div class="pty2">${yrs.map(y=>`<span class="${String(y)===cur?'cur':''}" style="left:${xOf(y+'-01-01')}px">${y}</span>`).join('')}</div>`;
+  const rows=gs.map(([g,ns])=>{
+    const list=ns.filter(n=>all.includes(n));if(!list.length)return '';
+    return `<div class="ptgen"><span>${esc(g)}</span></div>`+list.map(n=>{
+      const info=SVCINFO[n]||{},c=col(n),pys=ys.filter(y=>YEARS[y].plans.some(v=>v.n===n));
+      const jp=LANG==='ja'&&info.jp,st=(jp?jp[0]:info.st)||(pys[0]?pys[0]+'-01-01':null);if(!st)return '';
+      const xs=xOf(st);
+      const yd=pys.map(y=>{const x=Math.max(Math.min(xOf(y+'-12-15'),xNow),xs+10);return `<button type="button" class="ptd m-y" data-pt="${esc(y)}|${esc(n)}" aria-pressed="false" style="left:${x}px;--sc:${c}" aria-label="${esc(n)}、${esc(y)}年の料金とモデル"></button>`}).join('');
+      const ed=(info.ev||[]).map(([d,t,ek],i)=>`<button type="button" class="ptd m-e${ek==='img'?' m-img':''}" data-pt="E|${esc(n)}|${i}" aria-pressed="false" style="left:${xOf(d)}px;--sc:${c}" aria-label="${esc(n)}、${esc(dText(d))}、${esc(t)}"></button>`).join('');
+      return `<div class="ptr2"><i class="ptl2" style="left:${xs}px;width:${Math.max(0,xNow-xs)}px;background:${c}"></i>${info.st?`<button type="button" class="ptd m-s" data-pt="S|${esc(n)}" aria-pressed="false" style="left:${xs}px;--sc:${c}" aria-label="${esc(n)}、サービス開始 ${esc(dText(st))}"></button>`:''}${yd}${ed}<span class="ptn" style="left:${xs+16}px">${esc(n)}</span></div>`;
+    }).join('');
+  }).join('');
+  return `<section class="sec"><h2>AIサービスの年表</h2><p class="lead">左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。</p><p class="ptleg"><span><i class="lg"></i>サービス開始</span><span><i class="lg e"></i>新しいモデル・技術</span><span><i class="lg e i"></i>画像・動画の機能</span><span><i class="lg y"></i>その年の料金</span></p><div class="pt" id="pt" role="region" aria-label="AIサービスの年表（横にスクロールできます）" tabindex="0"><div class="ptw2" style="width:${W}px">${grid}${head}${rows}</div></div></section>`;
+}
+const YW=120;
+function priceTL_v2(cur){
+  if($('#ptpop'))$('#ptpop').hidden=true;PT=null;
+  const ys=yKeys(),all=[...new Set(ys.flatMap(y=>YEARS[y].plans.map(v=>v.n)))],known=new Set(GENRES.flatMap(g=>g[1]));
+  const gs=[...GENRES,['その他',all.filter(n=>!known.has(n))]];
+  const head=`<div class="pty">${ys.map(y=>`<span class="${y===cur?'cur':''}">${esc(y)}<small>1ドル＝${YEARS[y].rate}円</small></span>`).join('')}</div>`;
+  const rows=gs.map(([g,ns])=>{
+    const list=ns.filter(n=>all.includes(n));if(!list.length)return '';
+    return `<div class="ptgen"><span>${esc(g)}</span></div>`+list.map(n=>{
+      const idx=ys.map((y,i)=>YEARS[y].plans.some(v=>v.n===n)?i:-1).filter(i=>i>=0);
+      const segs=[];for(let k=1;k<idx.length;k++)if(idx[k]===idx[k-1]+1)segs.push(idx[k-1]);
+      const c=col(n);
+      return `<div class="ptr">${segs.map(i=>`<i class="ptl" style="left:${i*YW+YW/2}px;width:${YW}px;background:${c}"></i>`).join('')}${idx.map(i=>`<button type="button" class="ptd" data-pt="${esc(ys[i])}|${esc(n)}" aria-pressed="false" style="left:${i*YW+YW/2}px;--sc:${c}" aria-label="${esc(n)}、${esc(ys[i])}年の料金とモデル"></button>`).join('')}<span class="ptn" style="left:${idx[0]*YW+YW/2+16}px">${esc(n)}</span></div>`;
+    }).join('');
+  }).join('');
+  return `<section class="sec"><h2>料金とモデルの年表</h2><p class="lead">左が古く、右が新しい年です。点をタップすると、その年の料金と主なモデルが出ます。線でつながっているのは続いているサービスです。月額・Web申し込み・税別。2025年以前は当時の主なプランの目安です。</p><div class="pt" id="pt" role="region" aria-label="料金とモデルの年表（横にスクロールできます）" tabindex="0"><div class="ptw" style="width:${ys.length*YW+180}px">${head}${rows}</div></div></section>`;
+}
+function openPT(btn){
+  const [k,n,i]=btn.dataset.pt.split('|');PT={y:k,n};
+  const pop=$('#ptpop');pop.innerHTML=`<button type="button" class="ptx" aria-label="閉じる">×</button>`+(k==='S'||k==='E'?evDetail(k,n,+i):ptDetail());pop.hidden=false;
+  const r=btn.getBoundingClientRect(),pw=Math.min(320,innerWidth-16);pop.style.width=pw+'px';
+  const left=Math.min(Math.max(8,r.left+r.width/2-pw/2),innerWidth-pw-8);
+  let top=r.top-pop.offsetHeight-12;if(top<8)top=r.bottom+12;
+  pop.style.left=left+'px';pop.style.top=top+'px';
+  $('#main').querySelectorAll('.ptd').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+}
+function closePT(){if(!PT)return;PT=null;$('#ptpop').hidden=true;$('#main').querySelectorAll('.ptd[aria-pressed=true]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pt]');
+  if(b){if(PT&&b.getAttribute('aria-pressed')==='true')closePT();else openPT(b);return}
+  if(e.target.closest('.ptx')||!e.target.closest('#ptpop'))closePT();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePT()});
+document.addEventListener('scroll',()=>closePT(),{capture:true,passive:true});
+function priceTL_old(cur){
+  const ys=yKeys();
+  const cols=ys.map((y,i)=>{const s=YEARS[y],prev=i?YEARS[ys[i-1]].plans.map(v=>v.n):null;
+    return `<div class="ptc${y===cur?' cur':''}"><div class="pth"><b>${esc(y)}</b><small>1ドル＝${s.rate}円</small></div>${s.plans.map(v=>`<button type="button" class="ptb" data-pt="${esc(y)}|${esc(v.n)}" aria-expanded="${!!PT&&PT.y===y&&PT.n===v.n}" style="--sc:${col(v.n)}">${esc(v.n)}${prev&&!prev.includes(v.n)?'<span class="new">NEW</span>':''}</button>`).join('')}</div>`}).join('');
+  return `<section class="sec"><h2>料金とモデルの年表</h2><p class="lead">サービス名をタップすると、その年の料金と主なモデルが出ます。横にスクロールできます。月額・Web申し込み・税別。2025年以前は当時の主なプランの目安です。</p><div class="pt" id="pt" role="region" aria-label="料金とモデルの年表（横にスクロールできます）" tabindex="0"><div class="ptg">${cols}</div></div><div id="ptd" aria-live="polite">${ptDetail()}</div></section>`;
+}
+function ptDetail(){
+  if(!PT)return '';const s=YEARS[PT.y],v=s&&s.plans.find(x=>x.n===PT.n);if(!v)return '';
+  return `<div class="ptdet" style="--sc:${col(v.n)}"><div class="ptdh"><b>${esc(v.n)}</b><span>${esc(PT.y)}年・${esc(s.asof)}</span></div><ul>${v.p.map(([n,a])=>`<li><span>${esc(n)}</span><b>${a?(v.c==='USD'?esc(usd(a))+`<small>（≈${yen(a*s.rate)}）</small>`:yen(a)):(n.includes('含む')?'プランに含む':'無料')}</b></li>`).join('')}</ul>${v.mdl?`<p class="meta">主なモデル：${esc(v.mdl)}</p>`:''}</div>`;
+}
+function ptScroll(){const pt=$('#pt');if(pt)pt.scrollLeft=pt.scrollWidth}
+
+
+/* ---------- 記録用プロンプト ---------- */
+const PAGE_URL=location.origin+location.pathname;
+function recordPrompt(){
+  return [
+'「みんなのAI事情」（'+PAGE_URL+'）に、私のAIサービスの利用・課金の記録を入れたいです。次の順に進めてください。',
+'',
+'1. 私のメールを調べる',
+'・AIサービスの領収書、Google Play / App Store の注文明細、定期購入の開始・更新・解約・返金のメールを探す',
+'・メールアカウントが複数ある場合は、つながっているものをすべて調べ、つながっていないものがあれば教える',
+'・メールは読むだけ。送信・削除・契約変更はしない',
+'',
+'2. サービスごとに整理して、書き込む前に一覧で私に確認する',
+'・サービス名、プラン名、月額（実際に払った通貨と金額）、課金を始めた日、解約した日',
+'・課金は基本1か月単位。課金を始めた日から毎月同じ日に更新されるとして扱う',
+'・日付は YYYY-MM-DD。分からないときは YYYY-MM',
+'・無料体験は月額0で入れる。すぐに全額返金された申し込みは入れない',
+'・解約後も無料プランで使っているかどうか、容量だけのプランなどAIとして数えるか迷うものは、私に聞く',
+'・メールにない無料プランの利用もあるので、ほかに使っているAIがないか最後に聞く',
+'',
+'3. 確認が取れたら、次の形のJSONだけを出す（説明文はいらない）',
+'{"years":{"2026":[{"s":"サービス名","plan":"プラン名","m":月額,"c":"USD","p":[],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"サービス名","m":金額,"at":"2026-12-03"}]}}',
+'・s と plan はサービスの正式な表記（例：ChatGPT / Plus、Claude / Pro、Gemini / Google AI Pro）。無料は m:0',
+'・m はドルで払ったならドルのまま書いて "c":"USD" をつける。円なら c は書かない',
+'・st は課金を始めた日、en は解約した日（続けているなら書かない）。年をまたいだものは両方の年に入れる',
+'・クレジットの追加購入など単発の支払いは cr に、払った年と払った日（at）で入れる',
+'・このJSONは、私がページの「データの読み込み」に貼り付けます',
+'',
+'4. 最後に、年ごとの合計額と、いま課金中・無料で利用中のサービスを短くまとめて教えてください。'
+  ].join('\n');
+}
+$('#promptCopy').addEventListener('click',async()=>{
+  const b=$('#promptCopy'),t=$('#promptBox'),txt=LANG==='en'?recordPromptEn():recordPrompt();
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch{}
+  if(!ok){t.value=txt;t.hidden=false;t.focus();t.select();try{ok=document.execCommand('copy')}catch{}}
+  b.textContent=ok?'コピーしました':'下の文をコピーしてください';
+  if(ok)t.hidden=true;
+  setTimeout(()=>{b.textContent='プロンプトコピー'},2500);
+});
+
+/* ---------- 英語表示 ---------- */
+let LANG='ja';try{LANG=localStorage.getItem('aij-lang')==='en'?'en':'ja'}catch{}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const EXACT={'円':'JPY','ドル':'USD','今日':'Today','プラン':'Plan','月額':'Monthly','わからない':'Unknown','続けている':'Ongoing','無料':'Free','期間':'Period','編集':'Edit','復活':'Revive','コメント':'Comment','サービス':'Service','種類':'Type','金額':'Amount','用途':'Use','サービス開始':'Launch','課金中':'Paying','解約中':'Cancelled','無料で利用中':'Free plan','解約済み':'Cancelled','チャット':'Chat','その他':'Other','推移を見る':'Trends','やめる':'Cancel','ページ':'Pages','通貨':'Currency','閉じる':'Close','カード':'Cards','前へ':'Back','次へ':'Next','メンバー':'Member','年':'Year','月':'Month'};
+const SUB=Object.entries({
+'みんなのAI事情':'Everyone’s AI','わたしの記録':'My Records','みんなの統計':'Everyone’s Stats','参加メンバー':'Members','使われているサービス':'Services in use','この年に払った合計':'Total paid this year','1人あたり（年間）':'Per person (yearly)','年の1人あたり（年間）':' per person (yearly)','読み込み中…':'Loading…','読み込みに時間がかかっています…':'Loading is taking a while…','記録を読み込めませんでした。':'Could not load records.',
+'サインインした状態で開くと、記録の閲覧と入力ができます。':'Sign in to view and add records.','「わたしの記録」は、サインインすると使えます。':'“My Records” is available when you are signed in.','保存できませんでした。このページの編集権限（コントリビューター以上）があるか確認してください。':'Could not save. Check that you have Contributor access to this page.',
+'＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
+'クレジット追加（単発）':'Top-up (one-time)','月額プラン':'Monthly plan','クレジット追加':'Top-up','のクレジット追加を編集':' top-up: edit','のクレジット追加':' top-up','サービス名を入力':'Enter service name','払った日':'Paid on','ひとこと':'Note','なくてもよい':'optional','例：締め切り前に使いすぎた':'e.g. used too much before a deadline',
+'いくつでも':'any number','課金を始めた日':'Started paying on','最初に支払った日':'first payment date','解約した日':'Cancelled on','続けているなら空欄':'leave empty if ongoing',
+'サービスとプランを選ぶと、続きの項目が出ます。':'Choose a service and a plan to see more fields.','サービスを選ぶと、金額と払った月の欄が出ます。':'Choose a service to enter the amount and date.',
+'追加する':'Add','更新する':'Update','復活として追加':'Add as revived','この記録を削除':'Delete this record','本当に削除':'Really delete?',
+'料金は2026年12月に各社公式で確認した月額（Web申し込み・税別）。アプリ内課金や年払いで違うときは「金額を入力」を選ぶ':'Prices are official monthly prices checked in Dec 2026 (web sign-up, before tax). If you paid in an app or yearly, choose “Enter amount”.',
+'ドル建てはドルのまま記録し、年ごとのレートで円に換算して集計':'USD prices are stored in USD and converted to JPY at each year’s rate.',
+'やめたら「解約した月」を入れる。また使い始めたら一覧の「復活」から足す':'When you cancel, enter the cancel date. If you start again, use “Revive” in the list.',
+'課金は1か月単位。課金を始めた日から毎月同じ日に1回分として数え、解約した日より前の分だけを集計':'Billing is monthly: one charge per month from the start date, counted only before the cancel date.',
+'一覧の「コメント」から、サービスとプランごとに一言残せる':'Leave a note per service and plan with “Comment” in the list.',
+'記録の一覧':'Records','表示名（空欄ならアカウント名）':'Display name (account name if empty)','表示名を保存':'Save name','表示名':'Display name','わたしの合計':'My totals',
+'今月の支払い':'Paid this month','いまの月額':'Current monthly','の見込み':' forecast','に払った額':' total paid','うち追加 ':'incl. top-ups ','1日あたり':'Per day',
+'この年の記録はまだありません。下の「記録を追加」から入れられます。':'No records for this year yet. Add one with “Add record” below.','年の記録はまだありません。':': no records yet.',
+'1年の年表（横にスクロールできます）':'Yearly timeline (scrolls sideways)','AIサービスの年表（横にスクロールできます）':'AI services timeline (scrolls sideways)','AIサービスの年表':'AI services timeline',
+'コメントを直す':'Edit comment','コメントを保存':'Save comment','について一言（例：これで仕事が半分になった）':': a quick note (e.g. it halved my workload)','・合計 ':' · total ','を編集':': edit','編集する':'edit',
+'＋その他':'+ Other','金額を入力':'Enter amount','プランに含む':'Included','円建て':'JPY',
+'文章作成':'Writing','コード':'Coding','調べもの':'Research','画像生成':'Image generation','動画・音楽':'Video & music','翻訳・語学':'Translation','相談・壁打ち':'Brainstorming','勉強':'Study','仕事の効率化':'Productivity','趣味・遊び':'Fun',
+'使っているサービスを選んでください':'Choose a service','月額を入力してください':'Enter the monthly price','プランを選んでください':'Choose a plan','解約した日が、課金を始めた日より前になっています':'The cancel date is before the start date','サービスを選んでください':'Choose a service','金額を入力してください':'Enter the amount','払った日を選んでください':'Choose the payment date',
+'よく使われているAI':'most used AI','まだ誰も記録していません。':'No one has added records yet.','わたしの記録を入れる':'Add my records','うち解約 ':'cancelled: ',
+'ドル建ての換算レート：':'USD rates: ','（仮）':' (provisional)','記録した年数':'Years recorded','これまでのサービス':'Services so far','最初の年からの変化':'Change since first year','1人あたりの年間支払いの移り変わり':'Yearly spend per person','来年も記録すると、ここで比べられるようになります。':'Record next year too to compare here.','乗り換えの流れ':'Switching history','使い始めた順に並べています。薄い色は解約したものです。':'Ordered by start date. Faded items were cancelled.','まだ記録がありません。':'No records yet.','サービスごとの利用者数':'Users per service','時期不明':'unknown',
+'左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。':'Older on the left, newer on the right. Each line runs from launch to today (red line). Tap a mark for details. Monthly prices, web sign-up, before tax. Prices before 2026 are approximate.',
+'新しいモデル・技術：':'New model / tech: ','画像・動画の機能：':'Image & video: ','サービス開始：':'Launch: ','新しいモデル・技術':'New model / tech','画像・動画の機能':'Image & video features','その年の料金':'Prices that year','主なモデル：':'Main models: ','の料金とモデル':' prices & models','料金とモデル':'Prices & models','サービス開始 ':'launch ',
+'検索・リサーチ・エージェント':'Search, research & agents','開発・コーディング':'Dev & coding','仕事・資料作り':'Work & docs','画像・動画':'Image & video','音楽・音声':'Music & voice',
+'各社の動画・画像モデルを切り替えて使用':'Switches between video & image models from many companies','各社モデルを切り替えて使用':'Switches between models from many companies',
+'（無料体験）':' (free trial)','（お試し）':' (trial)','（AI込み）':' (AI included)','（米国のみ）':' (US only)','Google AIプランに含む':'Included in Google AI plans','Google One AI Premiumに含む':'Included in Google One AI Premium','AIアドオン':'AI add-on','クレジット':' credits',
+'ChatGPT 公開（GPT-3.5）':'ChatGPT launched (GPT-3.5)','画像生成（DALL·E 3）':'Image generation (DALL·E 3)','動画生成 Sora':'Video generation: Sora','GPT-4o の画像生成（ジブリ風が話題に）':'GPT-4o image generation (Ghibli-style craze)','o1（じっくり考えるモデル）':'o1 (reasoning model)','GPT-6 を全員に公開':'GPT-6 released to everyone',
+'claude.ai 公開（Claude 2）':'claude.ai launched (Claude 2)','Claude 3.7 Sonnet・Claude Code（プレビュー）':'Claude 3.7 Sonnet & Claude Code (preview)',
+'Bard 公開（米国・英国）':'Bard launched (US & UK)','画像生成（Imagen 2）':'Image generation (Imagen 2)','動画生成 Veo 3':'Video generation: Veo 3','Nano Banana（画像編集）':'Nano Banana (image editing)','Bard から Gemini に改名':'Bard renamed to Gemini','Gemini 4 発表':'Gemini 4 announced',
+'Bing Chat 公開':'Bing Chat launched','Bing Image Creator（画像生成）':'Bing Image Creator (image generation)','Copilot に改名':'Renamed to Copilot',
+'Grok 発表（X Premium+ 向け）':'Grok announced (for X Premium+)','画像生成（Grok-2）':'Image generation (Grok-2)','Grok Imagine（画像・動画）':'Grok Imagine (image & video)',
+'DeepSeek Chat 公開':'DeepSeek Chat launched','DeepSeek-R1（世界的に話題に）':'DeepSeek-R1 (went viral worldwide)','Perplexity 公開':'Perplexity launched','Comet（AIブラウザ）':'Comet (AI browser)','Felo 公開（日本発のAI検索）':'Felo launched (AI search from Japan)',
+'AI検索として公開':'Launched as an AI search engine','Super Agent に転換':'Pivoted to Super Agent','Genspark Claw（AI社員）':'Genspark Claw (AI employee)','Manus 公開（招待制）':'Manus launched (invite-only)','Meta が買収を発表':'Meta announced an acquisition',
+'NotebookLM 公開（米国）':'NotebookLM launched (US)','日本でも公開':'Launched in Japan','音声解説（Audio Overview）':'Audio Overview','テクニカルプレビュー公開':'Technical preview','有料版として正式公開':'Paid general release','無料プラン':'Free plan',
+'Cursor 公開':'Cursor launched','アプリ名が Grok Build に':'App renamed to Grok Build','Windsurf 公開':'Windsurf launched','料金を改定（Pro $20・Max 新設）':'New pricing (Pro $20, new Max plan)','Lovable 公開（GPT Engineer から改名）':'Lovable launched (renamed from GPT Engineer)',
+'Notion AI 正式公開':'Notion AI general release','AIで資料を作る機能を公開':'Launched AI deck creation','オープンベータ公開':'Open beta','動画生成 V1':'Video generation V1','Gen-1（動画生成）発表':'Gen-1 (video generation) announced','Kling 公開':'Kling launched',
+'Suno 公開（Microsoft Copilot と連携）':'Suno launched (with Microsoft Copilot)','ベータ公開':'Beta launch','Meta のパーソナル AI エージェントとして公開（米国）':'Launched as Meta’s personal AI agent (US)','コーディングエージェントのベータ版を公開':'Coding agent beta','ベータ終了、月額プラン開始':'Out of beta, monthly plans','最初のアプリ Diffuse を公開':'First app, Diffuse, launched','動画制作プラットフォームとして公開':'Launched as a video creation platform',
+'表示する年':'Years','Googleでログイン':'Sign in with Google','ログアウト':'Sign out','右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。':'Sign in with Google (top right) to view and add records.','保存できませんでした。ログインし直してから、もう一度試してください。':'Could not save. Sign in again and retry.','データの読み込み':'Import data','前のページから移したデータや、AIに作ってもらったJSONを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。':'Paste data moved from the old page or JSON made by an AI, then press “Import” to add it to your records. Records with the same service, plan and start date are skipped.','読み込むデータ':'Data to import','読み込む':'Import','件を読み込みました。':' items imported.','読み取れませんでした。{ から } までを貼り付けてください。':'Could not read it. Paste everything from { to }.','years も cr も見つかりませんでした。':'Found neither years nor cr.','Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。':'Firebase is not configured yet. Edit firebaseConfig in index.html.','ログインできませんでした：':'Could not sign in: ','この年のまとめ':'Year summary',
+'わたしのAIを入れる':'Add mine','「わたしのAI」は、サインインすると使えます。':'“Mine” is available when you are signed in.','わたしのAI':'Mine','みんなのAI':'Everyone','年の記念カード':' memento card','スクリーンショットで保存しておくと、あとで見返せます。':'Save a screenshot to look back on it later.','ストーリーで見る':'View as story','記念ストーリー':'Memento story','いちばん使われたAIは':'Most used AI','いちばん使われたAI':'Most used AI','みんなで払った合計':'Total paid by everyone','この年の主なモデル':'Main models this year','いちばん長く払ったのは':'Paid the longest','いちばん長く払ったもの':'Paid the longest','タップで次へ':'Tap for next','この1年、みんなはAIとどう過ごした？':'How did everyone spend this year with AI?','参加したのは':'Members','人が使っていました':' people used it','うちクレジット追加 ':'incl. top-ups ','1人あたり ':'Per person ','みんなのひとこと':'Notes from everyone','年の主なモデル':' main models','また来年も':'See you next year —','記録しよう':'keep recording','課金ガチ勢':'Big spender','毎月1万5千円以上をAIに':'Over ¥15,000 a month on AI','乗り換え魔':'Serial switcher','この年、2つ以上を解約して乗り換え':'Cancelled and switched 2+ times this year','無料で使い倒す派':'Free-tier master','お金をかけずに使いこなす':'Gets the most without paying','AIコレクター':'AI collector','つのサービスを使い分け':' services in rotation','一途派':'One and only','ひとつのAIにしぼって使う':'Sticks to one AI','バランス型':'All-rounder','いろいろな用途に少しずつ':'A bit of everything','いちばん多い用途は':'Top use: '
+}).sort((a,b)=>b[0].length-a[0].length);
+const RX1=[
+[/1年前の今日（(\d{4})年(\d{1,2})月）、みんなが使っていたのは/g,(m,y,mo)=>`One year ago (${MON[mo-1]} ${y}), everyone was using`],
+[/ドル建ての月額は1ドル＝(\d+(?:\.\d+)?)円で円に換算しています（(\d{4})年の(平均レートで固定|レートが決まるまでの仮の値)）。合計は、続けているものは年末まで、解約したものは解約した月までの分です。/g,(m,r,y,k)=>`USD prices are converted at 1 USD = ${r} JPY (${y} ${k==='平均レートで固定'?'average rate':'provisional rate'}). Totals count ongoing plans through year-end and cancelled ones up to the cancel date.`],
+[/ドル建て・1ドル＝(\d+(?:\.\d+)?)円で換算/g,'USD · converted at 1 USD = $1 JPY'],
+[/(\d{4})年は1ドル＝(\d+(?:\.\d+)?)円/g,'$1: 1 USD = $2 JPY'],
+[/1ドル＝(\d+(?:\.\d+)?)円/g,'1 USD = $1 JPY'],
+[/(\d{4})年(\d{1,2})月ごろ（目安）/g,(m,y,mo)=>`around ${MON[mo-1]} ${y} (approx.)`],
+[/(\d{4})年(\d{1,2})月時点/g,(m,y,mo)=>`as of ${MON[mo-1]} ${y}`],
+[/(\d{4})年(\d{1,2})月(\d{1,2})日/g,(m,y,mo,d)=>`${MON[mo-1]} ${+d}, ${y}`],
+[/(\d{4})年(\d{1,2})月ごろ/g,(m,y,mo)=>`~${MON[mo-1]} ${y}`],
+[/(\d{4})年(\d{1,2})月/g,(m,y,mo)=>`${MON[mo-1]} ${y}`],
+[/(\d{1,2})月(\d{1,2})日/g,(m,mo,d)=>`${MON[mo-1]} ${+d}`],
+[/毎月(\d+)日に課金/g,'billed on day $1 each month'],
+[/(\d+)か月/g,'$1 mo'],[/(\d+)年分/g,'$1 yrs'],[/(\d{4})年、/g,'$1: ']
+];
+const RX2=[[/(\d+)人/g,'$1 ppl'],[/(\d+)回/g,'$1×'],[/(\d{4})年/g,'$1'],[/(\d{1,2})月/g,(m,mo)=>MON[mo-1]||m],[/〜/g,' – '],[/、/g,', '],[/・/g,' · '],[/（/g,' ('],[/）/g,')'],[/：/g,': '],[/「/g,'“'],[/」/g,'”'],[/。/g,'. '],[/＋/g,'+'],[/＝/g,'='],[/\s{2,}/g,' '],[/^ \(/,'(']];
+const JPC=/[぀-ヿ㐀-鿿！-｠、-〜]/;
+function tr(s){
+  if(LANG!=='en'||!s||!JPC.test(s))return s;
+  const core=s.trim();
+  if(EXACT[core]!=null)return s.replace(core,EXACT[core]);
+  let o=s;
+  for(const [r,f] of RX1)o=o.replace(r,f);
+  for(const [j,e] of SUB)if(o.includes(j))o=o.split(j).join(e);
+  for(const [r,f] of RX2)o=o.replace(r,f);
+  return o;
+}
+const ORIG=new WeakMap(),TATTR=['placeholder','aria-label','title'];
+let trBusy=false;
+function trNode(n){
+  if(!n)return;
+  if(n.nodeType===3){
+    const p=n.parentElement;if(!p||p.closest('.memo,[data-notr],script,style,textarea'))return;
+    if(!ORIG.has(n))ORIG.set(n,n.nodeValue);
+    const o=ORIG.get(n),v=LANG==='en'?tr(o):o;if(n.nodeValue!==v)n.nodeValue=v;return;
+  }
+  if(n.nodeType!==1||n.closest('[data-notr],script,style'))return;
+  let m=ORIG.get(n);if(!m){m={};ORIG.set(n,m)}
+  for(const a of TATTR){if(!n.hasAttribute(a))continue;if(!(a in m))m[a]=n.getAttribute(a);const v=LANG==='en'?tr(m[a]):m[a];if(n.getAttribute(a)!==v)n.setAttribute(a,v)}
+  for(const c of [...n.childNodes])trNode(c);
+}
+const trObs=new MutationObserver(recs=>{
+  if(trBusy)return;trBusy=true;
+  try{for(const r of recs){
+    if(r.type==='childList')r.addedNodes.forEach(trNode);
+    else if(r.type==='characterData'){ORIG.set(r.target,r.target.nodeValue);trNode(r.target)}
+    else if(r.type==='attributes'){const m=ORIG.get(r.target)||{};m[r.attributeName]=r.target.getAttribute(r.attributeName);ORIG.set(r.target,m);trNode(r.target)}
+  }}finally{trObs.takeRecords();trBusy=false}
+});
+function applyLang(){
+  document.documentElement.lang=LANG;
+  $('#langBtn').textContent=LANG==='en'?'日本語':'English';
+  $('#langBtn').setAttribute('aria-label',LANG==='en'?'日本語で表示':'Show in English');
+  trBusy=true;try{trNode(document.body)}finally{trObs.takeRecords();trBusy=false}
+}
+$('#langBtn').addEventListener('click',()=>{
+  LANG=LANG==='en'?'ja':'en';try{localStorage.setItem('aij-lang',LANG)}catch{}
+  applyLang();if(loaded)render();
+});
+function recordPromptEn(){
+  return [
+'I want to add my AI service usage and billing history to the page "Everyone’s AI" ('+PAGE_URL+'). Please follow these steps.',
+'',
+'1. Check my email',
+'- Look for receipts from AI services, Google Play / App Store order emails, and subscription start, renewal, cancellation and refund emails',
+'- If I have several email accounts, check every connected one, and tell me if any is not connected',
+'- Only read emails. Do not send, delete or change any subscription',
+'',
+'2. Organize by service and show me a list for confirmation before writing anything',
+'- Service, plan, monthly price (the currency and amount I actually paid), start date, cancel date',
+'- Billing is monthly: treat it as renewing on the same day every month from the start date',
+'- Use YYYY-MM-DD dates, or YYYY-MM if the day is unknown',
+'- Record free trials with a monthly price of 0. Leave out sign-ups that were fully refunded right away',
+'- Ask me whether I kept using a free plan after cancelling, and whether storage-only plans should count as AI',
+'- I may use free plans that leave no email, so ask me at the end if I use any other AI',
+'',
+'3. Once I confirm, output only JSON in this shape (no explanation)',
+'{"years":{"2026":[{"s":"Service","plan":"Plan","m":monthly,"c":"USD","p":[],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"Service","m":amount,"at":"2026-12-03"}]}}',
+'- Use official names for s and plan (e.g. ChatGPT / Plus, Claude / Pro, Gemini / Google AI Pro). Free plans are m:0',
+'- If paid in USD, keep the USD amount and add "c":"USD". For JPY, omit c',
+'- st is the start date, en the cancel date (omit if ongoing). Items spanning years go in both years',
+'- One-time payments such as credit top-ups go in cr, by year and payment date (at)',
+'- I will paste this JSON into the page\'s "Import data" box',
+'',
+'4. Finally, briefly summarize the total per year and which services I am paying for or using for free now.'
+  ].join('\n');
+}
+
+/* ---------- データの読み込み ---------- */
+const s40=v=>String(v??'').trim().slice(0,40),dOk=v=>/^\d{4}(-\d{2}(-\d{2})?)?$/.test(String(v||''))?String(v):'';
+const cleanIt=it=>{const o={s:s40(it.s),plan:s40(it.plan),m:Math.max(0,+it.m||0),p:Array.isArray(it.p)?it.p.filter(x=>PUR.includes(x)):[],st:dOk(it.st)};if(it.c==='USD')o.c='USD';if(dOk(it.en))o.en=dOk(it.en);if(it.memo)o.memo=String(it.memo).slice(0,200);return o};
+const cleanCr=c=>{const o={s:s40(c.s),m:Math.max(0,+c.m||0),at:dOk(c.at)};if(c.c==='USD')o.c='USD';if(c.memo)o.memo=String(c.memo).slice(0,100);return o};
+$('#impGo').addEventListener('click',()=>{
+  const m=$('#impMsg');let o;
+  try{const t=$('#impText').value,a=t.indexOf('{'),b=t.lastIndexOf('}');o=JSON.parse(t.slice(a,b+1))}catch{m.textContent='読み取れませんでした。{ から } までを貼り付けてください。';return}
+  if(!o||typeof o!=='object'||(!o.years&&!o.cr)){m.textContent='years も cr も見つかりませんでした。';return}
+  if(!db||!me){m.textContent='右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。';return}
+  let n=0;const okY=y=>/^\d{4}$/.test(y);
+  save(nx=>{
+    if(typeof o.nick==='string'&&o.nick.trim()&&!nx.nick)nx.nick=o.nick.trim().slice(0,20);
+    for(const [y,arr] of Object.entries(o.years||{})){if(!okY(y)||!Array.isArray(arr))continue;const a=nx.years[y]=nx.years[y]||[];for(const it of arr.slice(0,200)){if(!it||!s40(it.s))continue;const c=cleanIt(it);if(!a.some(x=>same(x,c))){a.push(c);n++}}}
+    for(const [y,arr] of Object.entries(o.cr||{})){if(!okY(y)||!Array.isArray(arr))continue;const a=nx.cr[y]=nx.cr[y]||[];for(const it of arr.slice(0,200)){if(!it||!s40(it.s))continue;const c=cleanCr(it);if(!a.some(x=>key(x.s)===key(c.s)&&x.at===c.at&&+x.m===c.m)){a.push(c);n++}}}
+  });
+  m.textContent=n+'件を読み込みました。';$('#impText').value='';
+});
+
+fillSelects();drawForm();
+trObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TATTR});applyLang();
+
+(async()=>{
+  const t=setTimeout(()=>msg('読み込みに時間がかかっています…'),10000);
+  db=await claude.use('db');user=await claude.use('user');
+  if(!db){clearTimeout(t);msg(window.__fbErr||'右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。');return}
+  try{me=await user?.id()}catch{}
+  if(!me)view='stats';
+  db.collection('people').onSnapshot(async s=>{
+    clearTimeout(t);msg('');loaded=true;
+    people={};s.docs.forEach(d=>{const v=d.data(),ys={...(v.years||{})};for(const k of Object.keys(v.cr||{}))if((v.cr[k]||[]).length&&!ys[k])ys[k]=[];people[d.id]={...v,years:ys}});
+    render();
+    if(user){try{const ps=await user.profiles(Object.keys(people));for(const id in ps)names[id]=ps[id]?.name||'';render()}catch{}}
+  },()=>{clearTimeout(t);msg('記録を読み込めませんでした。')});
+})();
+}
+</script>
+</body>
+</html>
