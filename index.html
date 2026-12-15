@@ -567,7 +567,10 @@ const span=(it,y)=>{
   }
   const y0=y*12,y1=y0+11,a=Math.max(ym(it.st)??y0,y0),b=Math.min(ym(it.en)??y1,y1);return Math.max(0,b-a+1)
 };
-const ended=(it,y)=>{const e=ym(it.en);return e!==null&&e<=y*12+11};
+/* 解約したか：今年の分は今日の日付で判断（解約日がまだ来ていなければ使える期間） */
+const ended=(it,y)=>{const e=ym(it.en);if(e===null)return false;if(+y!==NOW)return e<=y*12+11;const d=new Date();return isD(it.en)?String(it.en)<=today():e<d.getFullYear()*12+d.getMonth()};
+const live=(it,y)=>span(it,y)&&!ended(it,y)&&(+y!==NOW||!isD(it.st)||String(it.st)<=today());
+const stLabel=(act,all)=>{const pd=act.filter(({it})=>+it.m);if(pd.length){const ens=pd.map(({it})=>String(it.en||''));return ens.every(Boolean)?'課金中（'+mdText(ens.sort().pop())+'まで）':'課金中'}if(act.length)return '無料で利用中';const fu=(all||[]).map(({it})=>String(it.st||'')).filter(x=>isD(x)&&x>today()).sort()[0];return fu?mdText(fu)+'から':'解約中'};
 const paid=(it,y)=>jpy(it,y)*span(it,y);
 const mon=(a,y)=>(a||[]).reduce((t,i)=>t+(ended(i,y)||!span(i,y)?0:jpy(i,y)),0);
 const yr=(a,y)=>(a||[]).reduce((t,i)=>t+paid(i,y),0);
@@ -1092,8 +1095,8 @@ function groups(its,y){
   return [...m.values()].map(g=>{
     g.list.sort((a,b)=>(ym(a.it.st)??-1)-(ym(b.it.st)??-1));
     g.last=g.list[g.list.length-1];
-    g.on=g.list.some(({it})=>span(it,Y)&&!ended(it,Y));
-    g.status=g.on?(+g.last.it.m?'課金中':'無料で利用中'):'解約中';
+    const act=g.list.filter(({it})=>live(it,Y));
+    g.on=act.length>0;g.status=stLabel(act,g.list);
     return g;
   }).sort((a,b)=>(b.on-a.on)||((ym(a.list[0].it.st)??-1)-(ym(b.list[0].it.st)??-1)));
 }
@@ -1104,9 +1107,8 @@ function sgroups(its,y){
   return [...m.values()].map(g=>{
     g.list.sort((a,b)=>String(a.it.st||'').localeCompare(String(b.it.st||'')));
     g.last=g.list[g.list.length-1];
-    const act=g.list.filter(({it})=>span(it,Y)&&!ended(it,Y));
-    g.on=act.length>0;
-    g.status=act.some(({it})=>+it.m)?'課金中':g.on?'無料で利用中':'解約中';
+    const act=g.list.filter(({it})=>live(it,Y));
+    g.on=act.length>0;g.status=stLabel(act,g.list);
     return g;
   }).sort((a,b)=>(b.on-a.on)||String(a.list[0].it.st||'').localeCompare(String(b.list[0].it.st||'')));
 }
@@ -1148,8 +1150,8 @@ function timelineAll(){
   const gs=[...gm.values()].map(g=>{
     g.list.sort((a,b)=>String(a.it.st||a.y).localeCompare(String(b.it.st||b.y)));
     g.last=g.list[g.list.length-1];
-    const act=g.list.filter(({it})=>span(it,NOW)&&!ended(it,NOW));
-    g.on=act.length>0;g.status=act.some(({it})=>+it.m)?'課金中':g.on?'無料で利用中':'解約中';
+    const act=g.list.filter(({it})=>live(it,NOW));
+    g.on=act.length>0;g.status=stLabel(act,g.list);
     return g;
   }).sort((a,b)=>(b.on-a.on)||String(a.list[0].it.st||a.list[0].y).localeCompare(String(b.list[0].it.st||b.list[0].y)));
   const cl=[];for(const y of Object.keys(p.cr||{}).sort())(p.cr[y]||[]).forEach((c,i)=>cl.push({c,y,i}));
@@ -1377,7 +1379,7 @@ const SUB=Object.entries({
 '文章作成':'Writing','コード':'Coding','調べもの':'Research','画像生成':'Image generation','動画・音楽':'Video & music','翻訳・語学':'Translation','相談・壁打ち':'Brainstorming','勉強':'Study','仕事の効率化':'Productivity','趣味・遊び':'Fun',
 '使っているサービスを選んでください':'Choose a service','月額を入力してください':'Enter the monthly price','プランを選んでください':'Choose a plan','解約した日が、課金を始めた日より前になっています':'The cancel date is before the start date','サービスを選んでください':'Choose a service','金額を入力してください':'Enter the amount','払った日を選んでください':'Choose the payment date',
 'よく使われているAI':'most used AI','まだ誰も記録していません。':'No one has added records yet.','わたしの記録を入れる':'Add my records','うち解約 ':'cancelled: ',
-'ドル建ての換算レート：':'USD rates: ','（仮）':' (provisional)','記録した年数':'Years recorded','これまでのサービス':'Services so far','最初の年からの変化':'Change since first year','1人あたりの年間支払いの移り変わり':'Yearly spend per person','来年も記録すると、ここで比べられるようになります。':'Record next year too to compare here.','乗り換えの流れ':'Switching history','わたしの乗り換えの流れ':'My switching history','使い始めた順です。薄い色は解約したもの。自分にだけ見えます。':'Ordered by start date. Faded items were cancelled. Only you see this.','課金継続率（過去1年）':'Paid retention (past year)','〜今日に課金した人のうち、今も課金を続けている人の割合です。平均課金月数は、その1年で課金した回数の平均です。':' to today: share of people who paid and are still paying. Avg months = average number of charges in that year.','課金した人 ':'paid: ','今も':'still ','・平均':' · avg ','過去1年に課金した記録がまだありません。':'No paid records in the past year yet.','使い始めた順に並べています。薄い色は解約したものです。':'Ordered by start date. Faded items were cancelled.','まだ記録がありません。':'No records yet.','サービスごとの利用者数':'Users per service','時期不明':'unknown',
+'ドル建ての換算レート：':'USD rates: ','（仮）':' (provisional)','記録した年数':'Years recorded','これまでのサービス':'Services so far','最初の年からの変化':'Change since first year','1人あたりの年間支払いの移り変わり':'Yearly spend per person','来年も記録すると、ここで比べられるようになります。':'Record next year too to compare here.','乗り換えの流れ':'Switching history','課金中（':'Paying (until ','まで）':')','から':' onward','わたしの乗り換えの流れ':'My switching history','使い始めた順です。薄い色は解約したもの。自分にだけ見えます。':'Ordered by start date. Faded items were cancelled. Only you see this.','課金継続率（過去1年）':'Paid retention (past year)','〜今日に課金した人のうち、今も課金を続けている人の割合です。平均課金月数は、その1年で課金した回数の平均です。':' to today: share of people who paid and are still paying. Avg months = average number of charges in that year.','課金した人 ':'paid: ','今も':'still ','・平均':' · avg ','過去1年に課金した記録がまだありません。':'No paid records in the past year yet.','使い始めた順に並べています。薄い色は解約したものです。':'Ordered by start date. Faded items were cancelled.','まだ記録がありません。':'No records yet.','サービスごとの利用者数':'Users per service','時期不明':'unknown',
 '左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。':'Older on the left, newer on the right. Each line runs from launch to today (red line). Tap a mark for details. Monthly prices, web sign-up, before tax. Prices before 2026 are approximate.',
 '新しいモデル・技術：':'New model / tech: ','画像・動画の機能：':'Image & video: ','サービス開始：':'Launch: ','新しいモデル・技術':'New model / tech','画像・動画の機能':'Image & video features','その年の料金':'Prices that year','主なモデル：':'Main models: ','の料金とモデル':' prices & models','料金とモデル':'Prices & models','サービス開始 ':'launch ',
 '検索・リサーチ・エージェント':'Search, research & agents','開発・コーディング':'Dev & coding','仕事・資料作り':'Work & docs','画像・動画':'Image & video','音楽・音声':'Music & voice',
