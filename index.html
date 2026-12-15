@@ -195,6 +195,8 @@ main{padding-bottom:40px}
 .addrow .pri{padding:0 22px}
 .addrow{align-items:center}
 #promptCopy{display:inline-flex;align-items:center;gap:6px}
+#promptCopy.blink{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:700;animation:pblink 1.2s ease-in-out infinite}
+@keyframes pblink{50%{background:transparent;color:#e11d48}}
 .phint{font-size:12px;color:var(--sub);flex:1 1 180px;line-height:1.4}
 #f{margin-bottom:8px}
 .tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
@@ -775,6 +777,7 @@ function renderMine(){
    $('#mysum').innerHTML=`<div><b class="num">${yen(mm+cm)}</b><span>${isN?'今月の支払い':'いまの月額'}${cm?`（うち追加 ${yen(cm)}）`:''}</span></div><div><b class="num">${yen(yt)}</b><span>${esc(y)}年${isN?'の見込み':'に払った額'}${ct?`（うち追加 ${yen(ct)}）`:''}</span></div><div><b class="num">${yen(yt/365)}</b><span>1日あたり</span></div>`;}
   const its=people[me]?.years?.[y]||[];
   if(document.activeElement?.id==='cmText')return; // 書いている途中は描き直さない
+  {const pm=people[me]||{},has=Object.values(pm.years||{}).some(a=>(a||[]).length)||Object.values(pm.cr||{}).some(a=>(a||[]).length);$('#promptCopy').classList.toggle('blink',!has&&!pcUsed)}
   {const th=timelineAll();if(th!==tlHTML){tlHTML=th;$('#tl').innerHTML=th}}
   if($('#tlYear'))$('#tlYear').textContent=y+'年';
   if(tlJump!==null){const j=tlJump;tlJump=null;requestAnimationFrame(()=>tlScrollTo(j))}
@@ -1007,7 +1010,7 @@ document.addEventListener('keydown',e=>{if($('#story').hidden)return;if(e.key===
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(b)openStory(b.dataset.story,b)});
 
 /* ---------- 年表 ---------- */
-let crIdx=-1,crOrigY='';
+let crIdx=-1,crOrigY='',pcUsed=false;
 /* ---------- クレジット追加（単発） ---------- */
 const crs=(p,y)=>(p?.cr?.[y]||[]);
 const crSum=(a,y)=>(a||[]).reduce((t,c)=>t+jpy(c,y),0);
@@ -1307,6 +1310,7 @@ promptSvcList(),
   ].join('\n');
 }
 $('#promptCopy').addEventListener('click',async()=>{
+  pcUsed=true;$('#promptCopy').classList.remove('blink');
   const b=$('#promptCopy'),t=$('#promptBox'),txt=LANG==='en'?recordPromptEn():recordPrompt();
   let ok=false;
   try{await navigator.clipboard.writeText(txt);ok=true}catch{}
