@@ -637,7 +637,7 @@ function renderYear(y){
   $('#s3').textContent=yen(total);if(st.cr)$('#l3').textContent=`この年に払った合計（うち追加 ${yen(st.cr)}）`;
   $('#s4').textContent=rows.length?yen(total/rows.length):'–';
   const max=Math.max(1,...svc.map(s=>s.users.size));
-  const rank=svc.length?svc.map(s=>{const c=s.users.size-s.live.size;return `<div class="row${s.live.size?'':' off'}"><div class="n">${esc(s.name)}${c?`<small class="cx">${s.live.size?'うち解約 '+c+'人':'解約済み'}</small>`:''}</div><div><div class="bar"><i style="width:${s.users.size/max*100}%;background:${col(s.name)}"></i></div>${faces([...s.users])}</div><div class="v">${s.users.size}人・${yen(s.sum)}</div></div>`}).join(''):'<p class="empty">まだ誰も記録していません。</p><p><button type="button" class="pri" data-go="me">わたしのAIを入れる</button></p>';
+  const rank=svc.length?svc.map(s=>{const c=s.users.size-s.live.size;return `<div class="row${s.live.size?'':' off'}"><div class="n">${esc(s.name)}${c?`<small class="cx">${s.live.size?'うち解約 '+c+'人':'解約済み'}</small>`:''}</div><div><div class="bar"><i style="width:${s.users.size/max*100}%;background:${col(s.name)}"></i></div></div><div class="v">${s.users.size}人・${yen(s.sum)}</div></div>`}).join(''):'<p class="empty">まだ誰も記録していません。</p><p><button type="button" class="pri" data-go="me">わたしのAIを入れる</button></p>';
   const tot=p=>yr(p.years?.[y],y)+crSum(crs(p,y),y);
   const cards=rows.sort((a,b)=>tot(b[1])-tot(a[1])).map(([id,p])=>{
     const its=p.years[y];
