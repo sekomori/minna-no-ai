@@ -194,6 +194,7 @@ main{padding-bottom:40px}
 .addrow{margin:14px 0}
 .addrow .pri{padding:0 22px}
 .addrow{align-items:center}
+#promptCopy{display:inline-flex;align-items:center;gap:6px}
 .phint{font-size:12px;color:var(--sub);flex:1 1 180px;line-height:1.4}
 #f{margin-bottom:8px}
 .tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
@@ -307,7 +308,7 @@ main{padding-bottom:40px}
 <section id="mine" hidden><div class="w">
   <h2 id="mineH">わたしのAI</h2>
   <div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div>
-  <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy" aria-describedby="promptHint">プロンプト</button><small class="phint" id="promptHint">押すとコピー。AIに貼ると、メールや質問から記録を作ってくれます</small><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
+  <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy" aria-describedby="promptHint"><svg class="cpi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="pcLbl">プロンプト</span></button><small class="phint" id="promptHint">AIに貼ると、メールや質問から記録を作ってくれます</small><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
   <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
   <form class="box" id="f" novalidate hidden>
     <div class="fl" id="kindF"><b>種類</b><div class="chips" id="cKind"></div></div>
@@ -1310,9 +1311,9 @@ $('#promptCopy').addEventListener('click',async()=>{
   let ok=false;
   try{await navigator.clipboard.writeText(txt);ok=true}catch{}
   if(!ok){t.value=txt;t.hidden=false;t.focus();t.select();try{ok=document.execCommand('copy')}catch{}}
-  b.textContent=ok?'コピーしました':'下の文をコピーしてください';
+  $('#pcLbl').textContent=ok?'コピーしました':'下の文をコピーしてください';
   if(ok)t.hidden=true;
-  setTimeout(()=>{b.textContent='プロンプト'},2500);
+  setTimeout(()=>{$('#pcLbl').textContent='プロンプト'},2500);
 });
 
 /* ---------- 英語表示 ---------- */
@@ -1322,7 +1323,7 @@ const EXACT={'プロンプト':'Prompt','円':'JPY','ドル':'USD','今日':'Tod
 const SUB=Object.entries({
 'みんなのAI事情':'Everyone’s AI','わたしの記録':'My Records','みんなの統計':'Everyone’s Stats','参加メンバー':'Members','課金して使った人':'Paid users','無料だけで使った人':'Free-only users','使われているサービス':'Services in use','この年に払った合計':'Total paid this year','1人あたり（年間）':'Per person (yearly)','年の1人あたり（年間）':' per person (yearly)','読み込み中…':'Loading…','読み込みに時間がかかっています…':'Loading is taking a while…','記録を読み込めませんでした。':'Could not load records.',
 'サインインした状態で開くと、記録の閲覧と入力ができます。':'Sign in to view and add records.','「わたしの記録」は、サインインすると使えます。':'“My Records” is available when you are signed in.','保存できませんでした。このページの編集権限（コントリビューター以上）があるか確認してください。':'Could not save. Check that you have Contributor access to this page.',
-'＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','押すとコピー。AIに貼ると、メールや質問から記録を作ってくれます':'Copies a prompt. Paste it into an AI and it builds your records from your email or by asking you.','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
+'＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','AIに貼ると、メールや質問から記録を作ってくれます':'Copies a prompt. Paste it into an AI and it builds your records from your email or by asking you.','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
 'クレジット追加（単発）':'Top-up (one-time)','月額プラン':'Monthly plan','クレジット追加':'Top-up','のクレジット追加を編集':' top-up: edit','のクレジット追加':' top-up','サービス名を入力':'Enter service name','払った日':'Paid on','ひとこと':'Note','なくてもよい':'optional','例：締め切り前に使いすぎた':'e.g. used too much before a deadline',
 'いくつでも':'any number','課金を始めた日':'Started paying on','最初に支払った日':'first payment date','解約した日':'Cancelled on','続けているなら空欄':'leave empty if ongoing',
 'サービスとプランを選ぶと、続きの項目が出ます。':'Choose a service and a plan to see more fields.','サービスを選ぶと、金額と払った月の欄が出ます。':'Choose a service to enter the amount and date.',
