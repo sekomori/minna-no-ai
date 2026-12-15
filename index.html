@@ -201,6 +201,7 @@ main{padding-bottom:40px}
 #promptCopy{display:inline-flex;align-items:center;gap:6px}
 #promptCopy.blink{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:700;animation:pblink 1.2s ease-in-out infinite}
 @keyframes pblink{50%{background:transparent;color:#e11d48}}
+.intro{background:var(--card);border:1px solid var(--g);border-radius:14px;padding:14px 16px;margin:0 0 16px;display:grid;gap:8px;font-size:15px}.intro>b{font-size:17px}.intro p{margin:0}.intro ol{margin:0;padding-inline-start:1.3em;display:grid;gap:6px}.linkb{display:inline;min-height:0;border:0;background:none;color:var(--gi);text-decoration:underline;padding:0 4px;font-size:14px}
 .phint{font-size:12px;color:var(--sub);flex:1 1 180px;line-height:1.4}
 #f{margin-bottom:8px}
 .tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
@@ -313,6 +314,16 @@ main{padding-bottom:40px}
 </style>
 <section id="mine" hidden><div class="w">
   <h2 id="mineH">わたしのAI</h2>
+  <div class="intro" id="intro" hidden>
+    <b>はじめに：自分のAIの使い方を記録しよう</b>
+    <p>使っているAIサービスと、いつからいくら払っているかを記録するページです。記録はみんなの統計に入りますが、名前は出ません。書き換えられるのは自分の記録だけです。</p>
+    <ol>
+      <li><b>AIにまかせる</b>：下の赤い「プロンプト」を押してコピーし、ふだん使っているAI（ChatGPTやClaudeなど）に貼ります。メールや質問から記録を作ってくれます。</li>
+      <li><b>貼り付ける</b>：AIが最後に出した { から } までの文字を、このページの一番下の「データの読み込み」に貼って「読み込む」を押します。<button type="button" class="linkb" id="goImp">データの読み込みを開く</button></li>
+      <li><b>自分で入れる</b>：AIを使わない場合は「＋ 記録を追加」から、サービスとプランを選んで入れられます。</li>
+    </ol>
+    <p>記録すると、上の年表に使った期間が出ます。「みんなのAI」で全体の傾向を、「カード」で1年の振り返りを見られます。</p>
+  </div>
   <div class="tbox"><div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div></div>
   <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy" aria-describedby="promptHint"><svg class="cpi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="pcLbl">プロンプト</span></button><small class="phint" id="promptHint">AIに貼ると、メールや質問から記録を作ってくれます</small><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
   <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
@@ -820,7 +831,7 @@ function renderMine(){
    $('#mysum').innerHTML=`<div><b class="num">${yen(mm+cm)}</b><span>${isN?'今月の支払い':'いまの月額'}${cm?`（うち追加 ${yen(cm)}）`:''}</span></div><div><b class="num">${yen(yt)}</b><span>${esc(y)}年${isN?'の見込み':'に払った額'}${ct?`（うち追加 ${yen(ct)}）`:''}</span></div><div><b class="num">${yen(yt/365)}</b><span>1日あたり</span></div>`;}
   const its=people[me]?.years?.[y]||[];
   if(document.activeElement?.id==='cmText')return; // 書いている途中は描き直さない
-  {const pm=people[me]||{},has=Object.values(pm.years||{}).some(a=>(a||[]).length)||Object.values(pm.cr||{}).some(a=>(a||[]).length);$('#promptCopy').classList.toggle('blink',!has&&!pcUsed)}
+  {const pm=people[me]||{},has=Object.values(pm.years||{}).some(a=>(a||[]).length)||Object.values(pm.cr||{}).some(a=>(a||[]).length);$('#promptCopy').classList.toggle('blink',!has&&!pcUsed);$('#intro').hidden=has}
   {const th=timelineAll();if(th!==tlHTML){tlHTML=th;$('#tl').innerHTML=th}}
   if($('#tlYear'))$('#tlYear').textContent=y+'年';
   if(tlJump!==null){const j=tlJump;tlJump=null;requestAnimationFrame(()=>tlScrollTo(j))}
@@ -1405,7 +1416,7 @@ const SUB=Object.entries({
 'Cursor 公開':'Cursor launched','アプリ名が Grok Build に':'App renamed to Grok Build','Windsurf 公開':'Windsurf launched','料金を改定（Pro $20・Max 新設）':'New pricing (Pro $20, new Max plan)','Lovable 公開（GPT Engineer から改名）':'Lovable launched (renamed from GPT Engineer)',
 'Notion AI 正式公開':'Notion AI general release','AIで資料を作る機能を公開':'Launched AI deck creation','オープンベータ公開':'Open beta','動画生成 V1':'Video generation V1','Gen-1（動画生成）発表':'Gen-1 (video generation) announced','Kling 公開':'Kling launched',
 'Suno 公開（Microsoft Copilot と連携）':'Suno launched (with Microsoft Copilot)','ベータ公開':'Beta launch','Meta のパーソナル AI エージェントとして公開（米国）':'Launched as Meta’s personal AI agent (US)','コーディングエージェントのベータ版を公開':'Coding agent beta','ベータ終了、月額プラン開始':'Out of beta, monthly plans','最初のアプリ Diffuse を公開':'First app, Diffuse, launched','動画制作プラットフォームとして公開':'Launched as a video creation platform',
-'表示する年':'Years','Googleでログイン':'Sign in with Google','ログアウト':'Sign out','右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。':'Sign in with Google (top right) to view and add records.','保存できませんでした。ログインし直してから、もう一度試してください。':'Could not save. Sign in again and retry.','データの読み込み':'Import data','「プロンプト」でAIに作ってもらったJSONや、前のページから移したデータを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。':'Paste JSON made by an AI with “Prompt”, or data moved from the old page, then press “Import” to add it to your records. Records with the same service, plan and start date are skipped.','読み込むデータ':'Data to import','読み込む':'Import','件を読み込みました。':' items imported.','読み取れませんでした。{ から } までを貼り付けてください。':'Could not read it. Paste everything from { to }.','years も cr も見つかりませんでした。':'Found neither years nor cr.','Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。':'Firebase is not configured yet. Edit firebaseConfig in index.html.','ログインできませんでした：':'Could not sign in: ','この年のまとめ':'Year summary',
+'表示する年':'Years','はじめに：自分のAIの使い方を記録しよう':'Getting started: record how you use AI','使っているAIサービスと、いつからいくら払っているかを記録するページです。記録はみんなの統計に入りますが、名前は出ません。書き換えられるのは自分の記録だけです。':'Record which AI services you use and how much you pay. Your records go into everyone’s stats without your name, and only you can edit them.','AIにまかせる':'Let an AI do it','：下の赤い「プロンプト」を押してコピーし、ふだん使っているAI（ChatGPTやClaudeなど）に貼ります。メールや質問から記録を作ってくれます。':': press the red “Prompt” button below to copy it, and paste it into the AI you use (ChatGPT, Claude, etc.). It builds your records from your email or by asking you.','貼り付ける':'Paste','：AIが最後に出した { から } までの文字を、このページの一番下の「データの読み込み」に貼って「読み込む」を押します。':': paste everything from { to } that the AI gives you into “Import data” at the bottom of this page, then press “Import”.','データの読み込みを開く':'Open Import data','自分で入れる':'Enter it yourself','：AIを使わない場合は「＋ 記録を追加」から、サービスとプランを選んで入れられます。':': without an AI, use “+ Add record” and pick a service and plan.','記録すると、上の年表に使った期間が出ます。「みんなのAI」で全体の傾向を、「カード」で1年の振り返りを見られます。':'Once recorded, the timeline above shows your usage. See overall trends in “Everyone” and your year in review in “Cards”.','Googleでログイン':'Sign in with Google','ログアウト':'Sign out','右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。':'Sign in with Google (top right) to view and add records.','保存できませんでした。ログインし直してから、もう一度試してください。':'Could not save. Sign in again and retry.','データの読み込み':'Import data','「プロンプト」でAIに作ってもらったJSONや、前のページから移したデータを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。':'Paste JSON made by an AI with “Prompt”, or data moved from the old page, then press “Import” to add it to your records. Records with the same service, plan and start date are skipped.','読み込むデータ':'Data to import','読み込む':'Import','件を読み込みました。':' items imported.','読み取れませんでした。{ から } までを貼り付けてください。':'Could not read it. Paste everything from { to }.','years も cr も見つかりませんでした。':'Found neither years nor cr.','Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。':'Firebase is not configured yet. Edit firebaseConfig in index.html.','ログインできませんでした：':'Could not sign in: ','この年のまとめ':'Year summary',
 'わたしのAIを入れる':'Add mine','「わたしのAI」は、サインインすると使えます。':'“Mine” is available when you are signed in.','わたしのAI':'Mine','みんなのAI':'Everyone','年の記念カード':' memento card','スクリーンショットで保存しておくと、あとで見返せます。':'Save a screenshot to look back on it later.','ストーリーで見る':'View as story','記念ストーリー':'Memento story','いちばん使われたAIは':'Most used AI','いちばん使われたAI':'Most used AI','みんなで払った合計':'Total paid by everyone','この年の主なモデル':'Main models this year','いちばん長く払ったのは':'Paid the longest','いちばん長く払ったもの':'Paid the longest','タップで次へ':'Tap for next','この1年、みんなはAIとどう過ごした？':'How did everyone spend this year with AI?','参加したのは':'Members','人が使っていました':' people used it','うちクレジット追加 ':'incl. top-ups ','1人あたり ':'Per person ','みんなのひとこと':'Notes from everyone','年の主なモデル':' main models','また来年も':'See you next year —','記録しよう':'keep recording','課金ガチ勢':'Big spender','毎月1万5千円以上をAIに':'Over ¥15,000 a month on AI','乗り換え魔':'Serial switcher','この年、2つ以上を解約して乗り換え':'Cancelled and switched 2+ times this year','無料で使い倒す派':'Free-tier master','お金をかけずに使いこなす':'Gets the most without paying','AIコレクター':'AI collector','つのサービスを使い分け':' services in rotation','一途派':'One and only','ひとつのAIにしぼって使う':'Sticks to one AI','バランス型':'All-rounder','いろいろな用途に少しずつ':'A bit of everything','いちばん多い用途は':'Top use: '
 }).sort((a,b)=>b[0].length-a[0].length);
 const RX1=[
@@ -1521,6 +1532,7 @@ $('#impGo').addEventListener('click',()=>{
   m.textContent=n+'件を読み込みました。';$('#impText').value='';
 });
 
+$('#goImp').addEventListener('click',()=>{const d=$('#imp');d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>$('#impText').focus({preventScroll:true}),400)});
 fillSelects();drawForm();
 trObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:TATTR});applyLang();
 
