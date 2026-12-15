@@ -74,6 +74,8 @@ main{padding-bottom:40px}
 .bar{height:26px;background:var(--mist);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--g);border-radius:6px}
 .row .v{font-size:14px;color:var(--sub);text-align:end}
+.bar2{display:flex}.bar2 i{background:var(--sc);border-radius:6px 0 0 6px}.bar2 b{display:block;height:100%;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--sc) 35%,transparent) 0 6px,color-mix(in srgb,var(--sc) 15%,transparent) 6px 12px);border:2px dashed var(--sc);border-radius:0 6px 6px 0;box-sizing:border-box}.bar2 i:last-child,.bar2 i[style*='width:0%']+b{border-radius:6px}
+.rlg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px!important}.rlg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle;background:var(--g)}.rlg i.lgf{background:transparent;border:2px dashed var(--g)}
 .row .n{font-weight:700;overflow-wrap:anywhere}
 @media(max-width:600px){.row{grid-template-columns:6.5em minmax(0,1fr) 5.5em}}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
@@ -573,11 +575,11 @@ function stats(y){
   const svc=new Map();let total=0;
   for(const [id,p] of rows)for(const it of p.years[y]){
     const k=key(it.s);if(!k||!span(it,y))continue;
-    const o=svc.get(k)||{name:String(it.s).trim(),users:new Set(),live:new Set(),sum:0};
-    const v=paid(it,y);o.users.add(id);if(!ended(it,y))o.live.add(id);o.sum+=v;svc.set(k,o);total+=v;
+    const o=svc.get(k)||{name:String(it.s).trim(),users:new Set(),live:new Set(),paid:new Set(),sum:0};
+    const v=paid(it,y);o.users.add(id);if(+it.m)o.paid.add(id);if(!ended(it,y))o.live.add(id);o.sum+=v;svc.set(k,o);total+=v;
   }
   let cr=0;
-  for(const [id,p] of rows)for(const c of crs(p,y)){const k=key(c.s);if(!k)continue;const v=jpy(c,y);const o=svc.get(k)||{name:String(c.s).trim(),users:new Set(),live:new Set(),sum:0};o.users.add(id);o.live.add(id);o.sum+=v;svc.set(k,o);cr+=v;total+=v}
+  for(const [id,p] of rows)for(const c of crs(p,y)){const k=key(c.s);if(!k)continue;const v=jpy(c,y);const o=svc.get(k)||{name:String(c.s).trim(),users:new Set(),live:new Set(),paid:new Set(),sum:0};o.users.add(id);o.live.add(id);o.paid.add(id);o.sum+=v;svc.set(k,o);cr+=v;total+=v}
   return {rows,svc:[...svc.values()].sort((a,b)=>b.users.size-a.users.size||b.sum-a.sum),total,cr};
 }
 function labels(a){['#l1','#l2','#l3','#l4'].forEach((s,i)=>$(s).textContent=a[i])}
@@ -637,7 +639,7 @@ function renderYear(y){
   $('#s3').textContent=yen(total);if(st.cr)$('#l3').textContent=`この年に払った合計（うち追加 ${yen(st.cr)}）`;
   $('#s4').textContent=rows.length?yen(total/rows.length):'–';
   const max=Math.max(1,...svc.map(s=>s.users.size));
-  const rank=svc.length?svc.map(s=>{const c=s.users.size-s.live.size;return `<div class="row${s.live.size?'':' off'}"><div class="n">${esc(s.name)}${c?`<small class="cx">${s.live.size?'うち解約 '+c+'人':'解約済み'}</small>`:''}</div><div><div class="bar"><i style="width:${s.users.size/max*100}%;background:${col(s.name)}"></i></div></div><div class="v">${s.users.size}人・${yen(s.sum)}</div></div>`}).join(''):'<p class="empty">まだ誰も記録していません。</p><p><button type="button" class="pri" data-go="me">わたしのAIを入れる</button></p>';
+  const rank=svc.length?`<p class="lead rlg"><span><i class="lgp"></i>課金して使った人</span><span><i class="lgf"></i>無料だけで使った人</span></p>`+svc.map(s=>{const c=s.users.size-s.live.size,pd=s.paid.size,fr=s.users.size-pd;return `<div class="row${s.live.size?'':' off'}"><div class="n">${esc(s.name)}${c?`<small class="cx">${s.live.size?'うち解約 '+c+'人':'解約済み'}</small>`:''}</div><div><div class="bar bar2" style="--sc:${col(s.name)}" role="img" aria-label="課金${pd}人、無料${fr}人"><i style="width:${pd/max*100}%"></i><b style="width:${fr/max*100}%"></b></div></div><div class="v">${s.users.size}人・${yen(s.sum)}<small class="cx">課金${pd}・無料${fr}</small></div></div>`}).join(''):'<p class="empty">まだ誰も記録していません。</p><p><button type="button" class="pri" data-go="me">わたしのAIを入れる</button></p>';
   const tot=p=>yr(p.years?.[y],y)+crSum(crs(p,y),y);
   const cards=rows.sort((a,b)=>tot(b[1])-tot(a[1])).map(([id,p])=>{
     const its=p.years[y];
@@ -1309,7 +1311,7 @@ let LANG='ja';try{LANG=localStorage.getItem('aij-lang')==='en'?'en':'ja'}catch{}
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const EXACT={'円':'JPY','ドル':'USD','今日':'Today','プラン':'Plan','月額':'Monthly','わからない':'Unknown','続けている':'Ongoing','無料':'Free','期間':'Period','編集':'Edit','復活':'Revive','コメント':'Comment','サービス':'Service','種類':'Type','金額':'Amount','用途':'Use','サービス開始':'Launch','課金中':'Paying','解約中':'Cancelled','無料で利用中':'Free plan','解約済み':'Cancelled','チャット':'Chat','その他':'Other','推移を見る':'Trends','やめる':'Cancel','ページ':'Pages','通貨':'Currency','閉じる':'Close','カード':'Cards','前へ':'Back','次へ':'Next','メンバー':'Member','年':'Year','月':'Month'};
 const SUB=Object.entries({
-'みんなのAI事情':'Everyone’s AI','わたしの記録':'My Records','みんなの統計':'Everyone’s Stats','参加メンバー':'Members','使われているサービス':'Services in use','この年に払った合計':'Total paid this year','1人あたり（年間）':'Per person (yearly)','年の1人あたり（年間）':' per person (yearly)','読み込み中…':'Loading…','読み込みに時間がかかっています…':'Loading is taking a while…','記録を読み込めませんでした。':'Could not load records.',
+'みんなのAI事情':'Everyone’s AI','わたしの記録':'My Records','みんなの統計':'Everyone’s Stats','参加メンバー':'Members','課金して使った人':'Paid users','無料だけで使った人':'Free-only users','使われているサービス':'Services in use','この年に払った合計':'Total paid this year','1人あたり（年間）':'Per person (yearly)','年の1人あたり（年間）':' per person (yearly)','読み込み中…':'Loading…','読み込みに時間がかかっています…':'Loading is taking a while…','記録を読み込めませんでした。':'Could not load records.',
 'サインインした状態で開くと、記録の閲覧と入力ができます。':'Sign in to view and add records.','「わたしの記録」は、サインインすると使えます。':'“My Records” is available when you are signed in.','保存できませんでした。このページの編集権限（コントリビューター以上）があるか確認してください。':'Could not save. Check that you have Contributor access to this page.',
 '＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
 'クレジット追加（単発）':'Top-up (one-time)','月額プラン':'Monthly plan','クレジット追加':'Top-up','のクレジット追加を編集':' top-up: edit','のクレジット追加':' top-up','サービス名を入力':'Enter service name','払った日':'Paid on','ひとこと':'Note','なくてもよい':'optional','例：締め切り前に使いすぎた':'e.g. used too much before a deadline',
