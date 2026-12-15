@@ -585,12 +585,14 @@ function labels(a){['#l1','#l2','#l3','#l4'].forEach((s,i)=>$(s).textContent=a[i
 /* 1年前の今日：去年の同じ月に払っていたもの */
 function agoBox(){
   const d=new Date(),py=String(d.getFullYear()-1),m=(d.getFullYear()-1)*12+d.getMonth();
-  const list=Object.entries(people).map(([id,p])=>{
-    const on=(p.years?.[py]||[]).filter(it=>{const a=ym(it.st)??(+py)*12,b=ym(it.en)??Infinity;return a<=m&&m<=b});
-    return on.length?`<li><b>${esc(nameOf(id))}</b>：${on.map(label).join('、')}</li>`:'';
-  }).filter(Boolean);
+  const cnt=new Map();
+  for(const p of Object.values(people)){
+    const seen=new Set();
+    for(const it of p.years?.[py]||[]){const a=ym(it.st)??(+py)*12,b=ym(it.en)??Infinity;if(!(a<=m&&m<=b))continue;const k=key(it.s)+'|'+(it.plan||'');if(seen.has(k))continue;seen.add(k);const o=cnt.get(k)||{it,n:0};o.n++;cnt.set(k,o)}
+  }
+  const list=[...cnt.values()].sort((a,b)=>b.n-a.n||String(a.it.s).localeCompare(String(b.it.s)));
   if(!list.length)return '';
-  return `<div class="ago"><h2>1年前の今日（${esc(py)}年${d.getMonth()+1}月）、みんなが使っていたのは</h2><ul>${list.join('')}</ul></div>`;
+  return `<div class="ago"><h2>1年前の今日（${esc(py)}年${d.getMonth()+1}月）、みんなが使っていたのは</h2><ul>${list.map(({it,n})=>`<li style="--sc:${col(it.s)}"><i class="dot" style="background:${col(it.s)}" aria-hidden="true"></i>${label(it)}${n>1?`<small class="cx" style="display:inline;margin-inline-start:6px">${n}人</small>`:''}</li>`).join('')}</ul></div>`;
 }
 
 /* その年の料金表と主なモデル */
