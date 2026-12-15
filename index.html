@@ -193,6 +193,8 @@ main{padding-bottom:40px}
 .sub{font-size:17px;margin:22px 0 10px}
 .addrow{margin:14px 0}
 .addrow .pri{padding:0 22px}
+.addrow{align-items:center}
+.phint{font-size:12px;color:var(--sub);flex:1 1 180px;line-height:1.4}
 #f{margin-bottom:8px}
 .tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
 .tlg{width:calc(8.5em + 12*68px)}
@@ -305,7 +307,7 @@ main{padding-bottom:40px}
 <section id="mine" hidden><div class="w">
   <h2 id="mineH">わたしのAI</h2>
   <div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div>
-  <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy">プロンプトコピー</button><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
+  <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy" aria-describedby="promptHint">プロンプト</button><small class="phint" id="promptHint">押すとコピー。AIに貼ると、メールや質問から記録を作ってくれます</small><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
   <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
   <form class="box" id="f" novalidate hidden>
     <div class="fl" id="kindF"><b>種類</b><div class="chips" id="cKind"></div></div>
@@ -339,7 +341,7 @@ main{padding-bottom:40px}
     <button type="button" id="nickSave">表示名を保存</button>
   </div>
   <details class="imp" id="imp"><summary>データの読み込み</summary><div>
-    <p>前のページから移したデータや、AIに作ってもらったJSONを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。</p>
+    <p>「プロンプト」でAIに作ってもらったJSONや、前のページから移したデータを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。</p>
     <textarea class="in" id="impText" rows="6" placeholder='{"years":{"2026":[ … ]}}' aria-label="読み込むデータ"></textarea>
     <div class="acts"><button type="button" id="impGo">読み込む</button></div>
     <p id="impMsg" aria-live="polite"></p>
@@ -1268,32 +1270,39 @@ function ptScroll(){const pt=$('#pt');if(pt)pt.scrollLeft=pt.scrollWidth}
 
 /* ---------- 記録用プロンプト ---------- */
 const PAGE_URL=location.origin+location.pathname;
+function promptSvcList(){return SVof(String(NOW)).map(v=>v.n+'：'+v.p.map(([n,a])=>n+' '+(a?(v.c==='USD'?'$'+a:'¥'+a.toLocaleString('ja-JP')):'0')).join(' / ')).join('\n')}
 function recordPrompt(){
   return [
-'「みんなのAI事情」（'+PAGE_URL+'）に、私のAIサービスの利用・課金の記録を入れたいです。次の順に進めてください。',
+'友達どうしでAIサービスの利用と課金を記録するページ「みんなのAI事情」に、私の記録を入れたいです。最後に、ページへ貼り付けるJSONを作ってください。',
+'ページはログインが必要なので、開かなくてかまいません。次の順に進めてください。',
 '',
-'1. 私のメールを調べる',
-'・AIサービスの領収書、Google Play / App Store の注文明細、定期購入の開始・更新・解約・返金のメールを探す',
+'1. 使ったAIサービスを調べる',
+'・メールが読めるなら、AIサービスの領収書、Google Play / App Store の注文明細、定期購入の開始・更新・解約・返金のメールを探す',
 '・メールアカウントが複数ある場合は、つながっているものをすべて調べ、つながっていないものがあれば教える',
 '・メールは読むだけ。送信・削除・契約変更はしない',
+'・メールが読めない場合は、私に1つずつ質問して聞き取る（使っているサービス、プラン、月額、始めた日、やめた日）',
 '',
-'2. サービスごとに整理して、書き込む前に一覧で私に確認する',
-'・サービス名、プラン名、月額（実際に払った通貨と金額）、課金を始めた日、解約した日',
+'2. サービスごとに整理して、一覧で私に確認する',
+'・サービス名、プラン名、月額（実際に払った通貨と金額）、課金を始めた日、解約した日、用途',
 '・課金は基本1か月単位。課金を始めた日から毎月同じ日に更新されるとして扱う',
 '・日付は YYYY-MM-DD。分からないときは YYYY-MM',
-'・無料体験は月額0で入れる。すぐに全額返金された申し込みは入れない',
+'・無料体験や無料プランは月額0で入れる。すぐに全額返金された申し込みは入れない',
 '・解約後も無料プランで使っているかどうか、容量だけのプランなどAIとして数えるか迷うものは、私に聞く',
-'・メールにない無料プランの利用もあるので、ほかに使っているAIがないか最後に聞く',
+'・メールにない無料プランの利用もあるので、ほかに使っているAIがないか聞く',
+'・一覧の最後に、年ごとの合計額と、いま課金中・無料で利用中のサービスを短くまとめる',
 '',
 '3. 確認が取れたら、次の形のJSONだけを出す（説明文はいらない）',
-'{"years":{"2026":[{"s":"サービス名","plan":"プラン名","m":月額,"c":"USD","p":[],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"サービス名","m":金額,"at":"2026-12-03"}]}}',
-'・s と plan はサービスの正式な表記（例：ChatGPT / Plus、Claude / Pro、Gemini / Google AI Pro）。無料は m:0',
-'・m はドルで払ったならドルのまま書いて "c":"USD" をつける。円なら c は書かない',
-'・st は課金を始めた日、en は解約した日（続けているなら書かない）。年をまたいだものは両方の年に入れる',
+'{"years":{"2026":[{"s":"サービス名","plan":"プラン名","m":月額,"c":"USD","p":["用途"],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"サービス名","m":金額,"at":"2026-12-03"}]}}',
+'・s と plan は、下の「ページにあるサービスとプラン」の表記に合わせる。一覧にないサービスは正式な名前で',
+'・無料は m:0。m はドルで払ったならドルのまま書いて "c":"USD" をつける。円なら c は書かない',
+'・p（用途）は次から選ぶ（いくつでも、分からなければ空）：'+PUR.join('、'),
+'・st は課金を始めた日、en は解約した日（続けているなら書かない）。年をまたいだものは、続いたすべての年に同じ項目を入れる',
 '・クレジットの追加購入など単発の支払いは cr に、払った年と払った日（at）で入れる',
-'・このJSONは、私がページの「データの読み込み」に貼り付けます',
 '',
-'4. 最後に、年ごとの合計額と、いま課金中・無料で利用中のサービスを短くまとめて教えてください。'
+'ページにあるサービスとプラン：',
+promptSvcList(),
+'',
+'（このJSONは、私がページの「わたしのAI」の一番下にある「データの読み込み」に貼り付けます）'
   ].join('\n');
 }
 $('#promptCopy').addEventListener('click',async()=>{
@@ -1303,17 +1312,17 @@ $('#promptCopy').addEventListener('click',async()=>{
   if(!ok){t.value=txt;t.hidden=false;t.focus();t.select();try{ok=document.execCommand('copy')}catch{}}
   b.textContent=ok?'コピーしました':'下の文をコピーしてください';
   if(ok)t.hidden=true;
-  setTimeout(()=>{b.textContent='プロンプトコピー'},2500);
+  setTimeout(()=>{b.textContent='プロンプト'},2500);
 });
 
 /* ---------- 英語表示 ---------- */
 let LANG='ja';try{LANG=localStorage.getItem('aij-lang')==='en'?'en':'ja'}catch{}
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const EXACT={'円':'JPY','ドル':'USD','今日':'Today','プラン':'Plan','月額':'Monthly','わからない':'Unknown','続けている':'Ongoing','無料':'Free','期間':'Period','編集':'Edit','復活':'Revive','コメント':'Comment','サービス':'Service','種類':'Type','金額':'Amount','用途':'Use','サービス開始':'Launch','課金中':'Paying','解約中':'Cancelled','無料で利用中':'Free plan','解約済み':'Cancelled','チャット':'Chat','その他':'Other','推移を見る':'Trends','やめる':'Cancel','ページ':'Pages','通貨':'Currency','閉じる':'Close','カード':'Cards','前へ':'Back','次へ':'Next','メンバー':'Member','年':'Year','月':'Month'};
+const EXACT={'プロンプト':'Prompt','円':'JPY','ドル':'USD','今日':'Today','プラン':'Plan','月額':'Monthly','わからない':'Unknown','続けている':'Ongoing','無料':'Free','期間':'Period','編集':'Edit','復活':'Revive','コメント':'Comment','サービス':'Service','種類':'Type','金額':'Amount','用途':'Use','サービス開始':'Launch','課金中':'Paying','解約中':'Cancelled','無料で利用中':'Free plan','解約済み':'Cancelled','チャット':'Chat','その他':'Other','推移を見る':'Trends','やめる':'Cancel','ページ':'Pages','通貨':'Currency','閉じる':'Close','カード':'Cards','前へ':'Back','次へ':'Next','メンバー':'Member','年':'Year','月':'Month'};
 const SUB=Object.entries({
 'みんなのAI事情':'Everyone’s AI','わたしの記録':'My Records','みんなの統計':'Everyone’s Stats','参加メンバー':'Members','課金して使った人':'Paid users','無料だけで使った人':'Free-only users','使われているサービス':'Services in use','この年に払った合計':'Total paid this year','1人あたり（年間）':'Per person (yearly)','年の1人あたり（年間）':' per person (yearly)','読み込み中…':'Loading…','読み込みに時間がかかっています…':'Loading is taking a while…','記録を読み込めませんでした。':'Could not load records.',
 'サインインした状態で開くと、記録の閲覧と入力ができます。':'Sign in to view and add records.','「わたしの記録」は、サインインすると使えます。':'“My Records” is available when you are signed in.','保存できませんでした。このページの編集権限（コントリビューター以上）があるか確認してください。':'Could not save. Check that you have Contributor access to this page.',
-'＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
+'＋ 記録を追加':'+ Add record','プロンプトコピー':'Copy prompt','押すとコピー。AIに貼ると、メールや質問から記録を作ってくれます':'Copies a prompt. Paste it into an AI and it builds your records from your email or by asking you.','コピーしました':'Copied','下の文をコピーしてください':'Copy the text below','前の年から続けているものをコピー':'Copy ongoing items from last year','記録用のプロンプト':'Prompt for recording',
 'クレジット追加（単発）':'Top-up (one-time)','月額プラン':'Monthly plan','クレジット追加':'Top-up','のクレジット追加を編集':' top-up: edit','のクレジット追加':' top-up','サービス名を入力':'Enter service name','払った日':'Paid on','ひとこと':'Note','なくてもよい':'optional','例：締め切り前に使いすぎた':'e.g. used too much before a deadline',
 'いくつでも':'any number','課金を始めた日':'Started paying on','最初に支払った日':'first payment date','解約した日':'Cancelled on','続けているなら空欄':'leave empty if ongoing',
 'サービスとプランを選ぶと、続きの項目が出ます。':'Choose a service and a plan to see more fields.','サービスを選ぶと、金額と払った月の欄が出ます。':'Choose a service to enter the amount and date.',
@@ -1349,7 +1358,7 @@ const SUB=Object.entries({
 'Cursor 公開':'Cursor launched','アプリ名が Grok Build に':'App renamed to Grok Build','Windsurf 公開':'Windsurf launched','料金を改定（Pro $20・Max 新設）':'New pricing (Pro $20, new Max plan)','Lovable 公開（GPT Engineer から改名）':'Lovable launched (renamed from GPT Engineer)',
 'Notion AI 正式公開':'Notion AI general release','AIで資料を作る機能を公開':'Launched AI deck creation','オープンベータ公開':'Open beta','動画生成 V1':'Video generation V1','Gen-1（動画生成）発表':'Gen-1 (video generation) announced','Kling 公開':'Kling launched',
 'Suno 公開（Microsoft Copilot と連携）':'Suno launched (with Microsoft Copilot)','ベータ公開':'Beta launch','Meta のパーソナル AI エージェントとして公開（米国）':'Launched as Meta’s personal AI agent (US)','コーディングエージェントのベータ版を公開':'Coding agent beta','ベータ終了、月額プラン開始':'Out of beta, monthly plans','最初のアプリ Diffuse を公開':'First app, Diffuse, launched','動画制作プラットフォームとして公開':'Launched as a video creation platform',
-'表示する年':'Years','Googleでログイン':'Sign in with Google','ログアウト':'Sign out','右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。':'Sign in with Google (top right) to view and add records.','保存できませんでした。ログインし直してから、もう一度試してください。':'Could not save. Sign in again and retry.','データの読み込み':'Import data','前のページから移したデータや、AIに作ってもらったJSONを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。':'Paste data moved from the old page or JSON made by an AI, then press “Import” to add it to your records. Records with the same service, plan and start date are skipped.','読み込むデータ':'Data to import','読み込む':'Import','件を読み込みました。':' items imported.','読み取れませんでした。{ から } までを貼り付けてください。':'Could not read it. Paste everything from { to }.','years も cr も見つかりませんでした。':'Found neither years nor cr.','Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。':'Firebase is not configured yet. Edit firebaseConfig in index.html.','ログインできませんでした：':'Could not sign in: ','この年のまとめ':'Year summary',
+'表示する年':'Years','Googleでログイン':'Sign in with Google','ログアウト':'Sign out','右上の「Googleでログイン」からログインすると、記録の閲覧と入力ができます。':'Sign in with Google (top right) to view and add records.','保存できませんでした。ログインし直してから、もう一度試してください。':'Could not save. Sign in again and retry.','データの読み込み':'Import data','「プロンプト」でAIに作ってもらったJSONや、前のページから移したデータを貼り付けて「読み込む」を押すと、自分の記録に足されます。同じサービス・プラン・課金を始めた日の記録は足しません。':'Paste JSON made by an AI with “Prompt”, or data moved from the old page, then press “Import” to add it to your records. Records with the same service, plan and start date are skipped.','読み込むデータ':'Data to import','読み込む':'Import','件を読み込みました。':' items imported.','読み取れませんでした。{ から } までを貼り付けてください。':'Could not read it. Paste everything from { to }.','years も cr も見つかりませんでした。':'Found neither years nor cr.','Firebaseの設定がまだ入っていません。index.html の firebaseConfig を書き換えてください。':'Firebase is not configured yet. Edit firebaseConfig in index.html.','ログインできませんでした：':'Could not sign in: ','この年のまとめ':'Year summary',
 'わたしのAIを入れる':'Add mine','「わたしのAI」は、サインインすると使えます。':'“Mine” is available when you are signed in.','わたしのAI':'Mine','みんなのAI':'Everyone','年の記念カード':' memento card','スクリーンショットで保存しておくと、あとで見返せます。':'Save a screenshot to look back on it later.','ストーリーで見る':'View as story','記念ストーリー':'Memento story','いちばん使われたAIは':'Most used AI','いちばん使われたAI':'Most used AI','みんなで払った合計':'Total paid by everyone','この年の主なモデル':'Main models this year','いちばん長く払ったのは':'Paid the longest','いちばん長く払ったもの':'Paid the longest','タップで次へ':'Tap for next','この1年、みんなはAIとどう過ごした？':'How did everyone spend this year with AI?','参加したのは':'Members','人が使っていました':' people used it','うちクレジット追加 ':'incl. top-ups ','1人あたり ':'Per person ','みんなのひとこと':'Notes from everyone','年の主なモデル':' main models','また来年も':'See you next year —','記録しよう':'keep recording','課金ガチ勢':'Big spender','毎月1万5千円以上をAIに':'Over ¥15,000 a month on AI','乗り換え魔':'Serial switcher','この年、2つ以上を解約して乗り換え':'Cancelled and switched 2+ times this year','無料で使い倒す派':'Free-tier master','お金をかけずに使いこなす':'Gets the most without paying','AIコレクター':'AI collector','つのサービスを使い分け':' services in rotation','一途派':'One and only','ひとつのAIにしぼって使う':'Sticks to one AI','バランス型':'All-rounder','いろいろな用途に少しずつ':'A bit of everything','いちばん多い用途は':'Top use: '
 }).sort((a,b)=>b[0].length-a[0].length);
 const RX1=[
@@ -1413,30 +1422,36 @@ $('#langBtn').addEventListener('click',()=>{
 });
 function recordPromptEn(){
   return [
-'I want to add my AI service usage and billing history to the page "Everyone’s AI" ('+PAGE_URL+'). Please follow these steps.',
+'I want to add my AI usage and billing history to "Everyone’s AI", a page where friends record which AI services they use and pay for. At the end, please make JSON that I can paste into the page.',
+'The page needs a login, so you do not need to open it. Please follow these steps.',
 '',
-'1. Check my email',
-'- Look for receipts from AI services, Google Play / App Store order emails, and subscription start, renewal, cancellation and refund emails',
+'1. Find the AI services I used',
+'- If you can read my email, look for receipts from AI services, Google Play / App Store order emails, and subscription start, renewal, cancellation and refund emails',
 '- If I have several email accounts, check every connected one, and tell me if any is not connected',
 '- Only read emails. Do not send, delete or change any subscription',
+'- If you cannot read my email, ask me one question at a time (service, plan, monthly price, start date, cancel date)',
 '',
-'2. Organize by service and show me a list for confirmation before writing anything',
-'- Service, plan, monthly price (the currency and amount I actually paid), start date, cancel date',
+'2. Organize by service and show me a list to confirm',
+'- Service, plan, monthly price (the currency and amount I actually paid), start date, cancel date, use',
 '- Billing is monthly: treat it as renewing on the same day every month from the start date',
 '- Use YYYY-MM-DD dates, or YYYY-MM if the day is unknown',
-'- Record free trials with a monthly price of 0. Leave out sign-ups that were fully refunded right away',
+'- Record free trials and free plans with a monthly price of 0. Leave out sign-ups that were fully refunded right away',
 '- Ask me whether I kept using a free plan after cancelling, and whether storage-only plans should count as AI',
-'- I may use free plans that leave no email, so ask me at the end if I use any other AI',
+'- I may use free plans that leave no email, so ask me if I use any other AI',
+'- End the list with the total per year and which services I am paying for or using for free now',
 '',
 '3. Once I confirm, output only JSON in this shape (no explanation)',
-'{"years":{"2026":[{"s":"Service","plan":"Plan","m":monthly,"c":"USD","p":[],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"Service","m":amount,"at":"2026-12-03"}]}}',
-'- Use official names for s and plan (e.g. ChatGPT / Plus, Claude / Pro, Gemini / Google AI Pro). Free plans are m:0',
-'- If paid in USD, keep the USD amount and add "c":"USD". For JPY, omit c',
-'- st is the start date, en the cancel date (omit if ongoing). Items spanning years go in both years',
+'{"years":{"2026":[{"s":"Service","plan":"Plan","m":monthly,"c":"USD","p":["use"],"st":"2026-03-05","en":"2026-10-04"}]},"cr":{"2026":[{"s":"Service","m":amount,"at":"2026-12-03"}]}}',
+'- Write s and plan exactly as in "Services and plans on the page" below. For services not listed, use the official name',
+'- Free plans are m:0. If paid in USD, keep the USD amount and add "c":"USD". For JPY, omit c',
+'- p (use) must be chosen from these Japanese labels (any number, or empty): '+PUR.join(', '),
+'- st is the start date, en the cancel date (omit if ongoing). Items that continued across years go in every year they continued',
 '- One-time payments such as credit top-ups go in cr, by year and payment date (at)',
-'- I will paste this JSON into the page\'s "Import data" box',
 '',
-'4. Finally, briefly summarize the total per year and which services I am paying for or using for free now.'
+'Services and plans on the page:',
+promptSvcList(),
+'',
+'(I will paste this JSON into "Import data" at the bottom of "Mine" on the page)'
   ].join('\n');
 }
 
