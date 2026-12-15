@@ -194,6 +194,10 @@ main{padding-bottom:40px}
 #f{margin-bottom:8px}
 .tl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);overscroll-behavior-x:contain}
 .tlg{width:calc(8.5em + 12*68px)}
+.tlh span.yb{border-left:2px solid var(--sub)}
+.tly{display:block;font-size:11px;color:var(--ink);line-height:1.1}
+.tlyl{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--sub);opacity:.5;pointer-events:none}
+.tlh span{align-self:end}
 .tlh,.tlr{display:grid;grid-template-columns:8.5em repeat(12,68px)}
 .tlh span{font-size:12px;color:var(--sub);padding:8px 6px;border-left:1px solid var(--line)}
 .tlh span.cur{color:var(--gi);font-weight:700}
@@ -298,7 +302,7 @@ main{padding-bottom:40px}
 </style>
 <section id="mine" hidden><div class="w">
   <h2 id="mineH">わたしのAI</h2>
-  <div class="tl" id="tl" role="region" aria-label="1年の年表（横にスクロールできます）" tabindex="0"></div>
+  <div class="tl" id="tl" role="region" aria-label="これまでの年表（横にスクロールすると年が切り替わります）" tabindex="0"></div>
   <div class="acts addrow"><button type="button" class="pri" id="addBtn">＋ 記録を追加</button><button type="button" id="promptCopy">プロンプトコピー</button><button type="button" id="copyPrev" hidden>前の年から続けているものをコピー</button></div>
   <textarea class="in" id="promptBox" rows="10" readonly hidden aria-label="記録用のプロンプト"></textarea>
   <form class="box" id="f" novalidate hidden>
@@ -764,8 +768,9 @@ function renderMine(){
    $('#mysum').innerHTML=`<div><b class="num">${yen(mm+cm)}</b><span>${isN?'今月の支払い':'いまの月額'}${cm?`（うち追加 ${yen(cm)}）`:''}</span></div><div><b class="num">${yen(yt)}</b><span>${esc(y)}年${isN?'の見込み':'に払った額'}${ct?`（うち追加 ${yen(ct)}）`:''}</span></div><div><b class="num">${yen(yt/365)}</b><span>1日あたり</span></div>`;}
   const its=people[me]?.years?.[y]||[];
   if(document.activeElement?.id==='cmText')return; // 書いている途中は描き直さない
-  $('#tl').innerHTML=timeline(its,y);
-  if(tlY!==y){tlY=y;requestAnimationFrame(()=>{$('#tl').scrollLeft=y===String(NOW)?Math.max(0,new Date().getMonth()*68-136):0})}
+  {const th=timelineAll();if(th!==tlHTML){tlHTML=th;$('#tl').innerHTML=th}}
+  if($('#tlYear'))$('#tlYear').textContent=y+'年';
+  if(tlJump!==null){const j=tlJump;tlJump=null;requestAnimationFrame(()=>tlScrollTo(j))}
   $('#mylist').innerHTML=its.length?groups(its,y).map(g=>{const it=g.last.it,i=g.last.i,mo=[...g.list].reverse().find(x=>x.it.memo);return `<div class="mi" style="--sc:${col(it.s)}"><div class="hd"><div><b>${label(it)}</b><span class="badge ${g.on?'on':'off'}">${g.status}</span><div class="meta">${esc(priceText(it,y))}${g.on&&+it.m&&dd(g.last.it.st,0)?' ・ 毎月'+dd(g.last.it.st,0)+'日に課金':''}</div></div><div class="acts"><button type="button" data-c="${i}">${it.memo?'コメントを直す':'コメント'}</button>${g.on?'':`<button type="button" data-a="${i}">復活</button>`}<button type="button" data-e="${i}">編集</button></div></div>
     <div class="pers">期間${g.list.map(x=>`<button type="button" class="per${span(x.it,+y)&&!ended(x.it,+y)?' now':''}" data-e="${x.i}" aria-label="${label(x.it)}、${esc(perText(x.it,y))}を編集">${esc(perText(x.it,y))}</button>`).join('')}</div>
     ${cmIdx===i?`<div class="cm"><textarea class="in" id="cmText" rows="2" maxlength="200" placeholder="${esc(it.s)}${it.plan?' '+esc(it.plan):''}について一言（例：これで仕事が半分になった）">${esc(it.memo||'')}</textarea><div class="acts"><button type="button" class="pri" data-cs="${i}">コメントを保存</button><button type="button" data-cx="1">やめる</button></div></div>`:(mo?`<p class="memo">${esc(mo.it.memo)}</p>`:'')}</div>`}).join(''):`<p class="empty">${y}年の記録はまだありません。</p>`;
@@ -812,7 +817,7 @@ async function save(mut){
 /* ---------- events ---------- */
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.y;cmIdx=-1;resetForm();render()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.y;cmIdx=-1;resetForm();tlJump=sel;render()});
 $('#cSvc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
   if(v===OTHER){F.other=true;F.s=''}else{F.other=false;F.s=v}
   F.plan=null;F.input=false;$('#amt').value='';$('#amtC').value=svcDef(F.s)?.c==='USD'?'USD':'';drawForm();if(F.other)$('#custom').focus()});
@@ -995,7 +1000,7 @@ document.addEventListener('keydown',e=>{if($('#story').hidden)return;if(e.key===
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(b)openStory(b.dataset.story,b)});
 
 /* ---------- 年表 ---------- */
-let tlY=null,crIdx=-1,crOrigY='';
+let crIdx=-1,crOrigY='';
 /* ---------- クレジット追加（単発） ---------- */
 const crs=(p,y)=>(p?.cr?.[y]||[]);
 const crSum=(a,y)=>(a||[]).reduce((t,c)=>t+jpy(c,y),0);
@@ -1038,7 +1043,7 @@ function editCr(y,i){
 $('#cKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.kind=b.dataset.v==='cr'?'cr':'sub';if(F.kind==='cr')crDefaults();$('#err').hidden=true;drawForm()});
 $('#cSvc').addEventListener('click',()=>{if(F.kind==='cr'){crDefaults();if(!$('#crAmt').value)$('#crC').value=svcDef(F.s)?.c==='USD'?'USD':''}});
 $('#mylist').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(b)editCr(editYear(),+b.dataset.cr)});
-$('#tl').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(b)editCr(editYear(),+b.dataset.cr)});
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b)return;const y=b.dataset.cy||editYear();if(sel!==y){sel=y;render()}editCr(y,+b.dataset.cr)});
 function showForm(){$('#f').hidden=false;$('#addBtn').hidden=true;const d=$('#fdel');d.hidden=editIdx<0&&crIdx<0;delete d.dataset.ok;d.textContent='この記録を削除'}
 function groups(its,y){
   const Y=+y,m=new Map();
@@ -1083,27 +1088,63 @@ $('#fdel').addEventListener('click',()=>{
   if(crIdx>=0){const i=crIdx,oy=crOrigY;resetForm();save(n=>{n.cr?.[oy]?.splice(i,1)});return}
   const i=editIdx,y=editYear();cmIdx=-1;resetForm();save(n=>{n.years[y]?.splice(i,1)});
 });
-function timeline(its,y){
-  const Y=+y,c0=Y*12,cw=68,d=new Date(),isNow=Y===d.getFullYear(),nm=d.getMonth();
-  const nowX=isNow?(nm+(d.getDate()-1)/31)*cw:null;
-  const head=`<div class="tlh"><span class="tll">${esc(y)}年</span>${[...Array(12)].map((_,m)=>`<span class="${isNow&&m===nm?'cur':''}">${m+1}月</span>`).join('')}</div>`;
-  const gs=sgroups(its,y).filter(g=>g.list.some(x=>span(x.it,Y)));
-  if(!gs.length&&!crs(people[me],y).length)return `<div class="tlg">${head}</div><p class="tle">この年の記録はまだありません。下の「記録を追加」から入れられます。</p>`;
-  const bar=({it,i})=>{
-    const s0=ym(it.st),e0=ym(it.en);
-    const a=Math.max(s0??c0,c0)-c0,b=Math.min(e0??c0+11,c0+11)-c0;
-    const af=s0!=null&&s0>=c0?(dd(it.st,1)-1)/31:0,bf=e0!=null&&e0<=c0+11?dd(it.en,31)/31:1;
-    const cls=['tlb',+it.m?'':'free',ended(it,Y)?'ended':'',(s0??c0-1)<c0?'pre':'',(e0==null||e0>c0+11)?'cont':''].filter(Boolean).join(' ');
-    return `<button type="button" class="${cls}" data-e="${i}" style="left:${(a+af)*cw+2}px;width:${Math.max(26,(b+bf-a-af)*cw-4)}px;--sc:${col(it.s)}" aria-label="${label(it)}、${esc(perText(it,y))}。編集する" title="${esc((it.plan?it.plan+' ':'')+priceText(it,y))}">${esc(it.plan||(+it.m?priceText(it,y):'無料'))}</button>`;
+/* わたしのAIの年表：最初の年から今年の12月まで1本につなぐ。スライドした先の年に、下の合計と一覧も切り替える */
+let tlY0=NOW,tlHTML='',tlJump='now',tlProg=false,tlT=null;
+const TLW=68;
+function timelineAll(){
+  const p=people[me]||{},ys=new Set([String(NOW)]);
+  for(const k of Object.keys(p.years||{}))if((p.years[k]||[]).length)ys.add(k);
+  for(const k of Object.keys(p.cr||{}))if((p.cr[k]||[]).length)ys.add(k);
+  const Y0=Math.min(...[...ys].map(Number)),Y1=NOW,M=(Y1-Y0+1)*12,c0=Y0*12,cw=TLW;tlY0=Y0;
+  const d=new Date(),nowX=((NOW-Y0)*12+d.getMonth()+(d.getDate()-1)/31)*cw;
+  const cols=`grid-template-columns:8.5em repeat(${M},${cw}px)`;
+  const head=`<div class="tlh" style="${cols}"><span class="tll" id="tlYear">${esc(sel)}年</span>${[...Array(M)].map((_,k)=>{const yy=Y0+Math.floor(k/12),m=k%12,cur=yy===NOW&&m===d.getMonth();return `<span class="${m===0?'yb ':''}${cur?'cur':''}">${m===0?`<b class="tly">${yy}年</b>`:''}${m+1}月</span>`}).join('')}</div>`;
+  /* 年をまたいで同じ記録が入っているので、サービス・プラン・始めた日が同じものは1本にまとめる（新しい年の分を使う） */
+  const seen=new Map();
+  for(const y of Object.keys(p.years||{}).sort())(p.years[y]||[]).forEach((it,i)=>{if(!key(it.s))return;seen.set(key(it.s)+'|'+(it.plan||'')+'|'+(it.st||y),{it,y,i})});
+  const gm=new Map();
+  for(const x of seen.values()){const k=key(x.it.s);const g=gm.get(k)||{list:[]};g.list.push(x);gm.set(k,g)}
+  const gs=[...gm.values()].map(g=>{
+    g.list.sort((a,b)=>String(a.it.st||a.y).localeCompare(String(b.it.st||b.y)));
+    g.last=g.list[g.list.length-1];
+    const act=g.list.filter(({it})=>span(it,NOW)&&!ended(it,NOW));
+    g.on=act.length>0;g.status=act.some(({it})=>+it.m)?'課金中':g.on?'無料で利用中':'解約中';
+    return g;
+  }).sort((a,b)=>(b.on-a.on)||String(a.list[0].it.st||a.list[0].y).localeCompare(String(b.list[0].it.st||b.list[0].y)));
+  const cl=[];for(const y of Object.keys(p.cr||{}).sort())(p.cr[y]||[]).forEach((c,i)=>cl.push({c,y,i}));
+  if(!gs.length&&!cl.length)return `<div class="tlg" style="width:calc(8.5em + ${M*cw}px)">${head}</div><p class="tle">まだ記録がありません。下の「記録を追加」から入れられます。</p>`;
+  const lines=[...Array(Y1-Y0)].map((_,k)=>`<i class="tlyl" style="left:${(k+1)*12*cw}px"></i>`).join('')+`<i class="tlnow" style="left:${nowX}px"></i>`;
+  const bar=({it,y,i})=>{
+    const s0=ym(it.st)??(+y)*12,e0=ym(it.en);
+    const a=Math.max(s0,c0)-c0,af=ym(it.st)!=null&&s0>=c0?(dd(it.st,1)-1)/31:0;
+    const endM=e0??(c0+M-1),b=Math.min(endM,c0+M-1)-c0,bf=e0!=null?dd(it.en,31)/31:1;
+    const cls=['tlb',+it.m?'':'free',it.en?'ended':'',e0==null?'cont':''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-e="${i}" data-ey="${esc(y)}" style="left:${(a+af)*cw+2}px;width:${Math.max(26,(b+bf-a-af)*cw-4)}px;--sc:${col(it.s)}" aria-label="${label(it)}、${esc(perText(it,''))}。編集する" title="${esc((it.plan?it.plan+' ':'')+priceText(it,y))}">${esc(it.plan||(+it.m?priceText(it,y):'無料'))}</button>`;
   };
-  const body=gs.map(g=>`<div class="tlr"><span class="tll" title="${esc(g.last.it.s)}"><span>${esc(g.last.it.s)}</span><small class="tls${g.on?' on':''}">${g.status}</small></span><div class="tlt">${nowX!=null?`<i class="tlnow" style="left:${nowX}px"></i>`:''}${g.list.filter(x=>span(x.it,Y)).map(bar).join('')}</div></div>`).join('');
-  const cl=crs(people[me],y),used={};
-  const crRow=cl.length?`<div class="tlr"><span class="tll"><span>クレジット追加</span><small class="tls">${cl.length}回</small></span><div class="tlt">${nowX!=null?`<i class="tlnow" style="left:${nowX}px"></i>`:''}${cl.map((c,i)=>{const mo=(+String(c.at).split('-')[1]||1)-1,day=dd(c.at,16),n=used[c.at]=(used[c.at]||0)+1;return `<button type="button" class="tld" data-cr="${i}" style="left:${(mo+(day-0.5)/31)*cw-15+(n-1)*10}px;--sc:${col(c.s)}" aria-label="${esc(c.s)}のクレジット追加、${esc(mdText(c.at))}、${esc(crAmt(c))}。編集する">＋</button>`}).join('')}</div></div>`:'';
-  return `<div class="tlg">${head}${body}${crRow}</div>`;
+  const row=(lb,inner)=>`<div class="tlr" style="${cols}">${lb}<div class="tlt">${lines}${inner}</div></div>`;
+  const body=gs.map(g=>row(`<span class="tll" title="${esc(g.last.it.s)}"><span>${esc(g.last.it.s)}</span><small class="tls${g.on?' on':''}">${g.status}</small></span>`,g.list.map(bar).join(''))).join('');
+  const used={};
+  const crRow=cl.length?row(`<span class="tll"><span>クレジット追加</span><small class="tls">${cl.length}回</small></span>`,cl.map(({c,y,i})=>{const v=ym(c.at)??(+y)*12,day=dd(c.at,16),n=used[c.at]=(used[c.at]||0)+1;return `<button type="button" class="tld" data-cr="${i}" data-cy="${esc(y)}" style="left:${(v-c0+(day-0.5)/31)*cw-15+(n-1)*10}px;--sc:${col(c.s)}" aria-label="${esc(c.s)}のクレジット追加、${esc(ymText(c.at))}、${esc(crAmt(c))}。編集する">＋</button>`}).join('')):'';
+  return `<div class="tlg" style="width:calc(8.5em + ${M*cw}px)">${head}${body}${crRow}</div>`;
 }
+function tlLabelW(){return $('#tl .tll')?.offsetWidth||136}
+function tlScrollTo(v){
+  const el=$('#tl');if(!el)return;
+  const d=new Date(),x=v==='now'?((NOW-tlY0)*12+d.getMonth())*TLW-Math.max(0,(el.clientWidth-tlLabelW())/2-TLW):Math.max(0,(+v-tlY0)*12*TLW);
+  tlProg=true;el.scrollLeft=Math.max(0,x);setTimeout(()=>{tlProg=false},250);
+}
+$('#tl').addEventListener('scroll',()=>{
+  if(tlProg)return;clearTimeout(tlT);
+  tlT=setTimeout(()=>{
+    const el=$('#tl');if(!el||view!=='me'||!$('#f').hidden||cmIdx>=0)return;
+    const x=el.scrollLeft+(el.clientWidth-tlLabelW())/2,y=String(Math.min(NOW,Math.max(tlY0,tlY0+Math.floor(x/TLW/12))));
+    if(y!==sel){sel=y;render()}
+  },150);
+},{passive:true});
 $('#tl').addEventListener('click',e=>{
   const b=e.target.closest('[data-e]');if(!b)return;
-  const its=people[me]?.years?.[editYear()]||[],i=+b.dataset.e;if(!its[i])return;
+  const y=b.dataset.ey||editYear(),its=people[me]?.years?.[y]||[],i=+b.dataset.e;if(!its[i])return;
+  if(sel!==y){sel=y;render()}
   cmIdx=-1;editIdx=i;loadItem(its[i]);showForm();$('#fsub').textContent='更新する';$('#err').hidden=true;drawForm();$('#f').scrollIntoView({block:'start'});
 });
 $('#addBtn').addEventListener('click',()=>{resetForm();showForm();$('#f').scrollIntoView({block:'nearest'});$('#cSvc button')?.focus()});
@@ -1281,7 +1322,7 @@ const SUB=Object.entries({
 '記録の一覧':'Records','表示名（空欄ならアカウント名）':'Display name (account name if empty)','表示名を保存':'Save name','表示名':'Display name','わたしの合計':'My totals',
 '今月の支払い':'Paid this month','いまの月額':'Current monthly','の見込み':' forecast','に払った額':' total paid','うち追加 ':'incl. top-ups ','1日あたり':'Per day',
 'この年の記録はまだありません。下の「記録を追加」から入れられます。':'No records for this year yet. Add one with “Add record” below.','年の記録はまだありません。':': no records yet.',
-'1年の年表（横にスクロールできます）':'Yearly timeline (scrolls sideways)','AIサービスの年表（横にスクロールできます）':'AI services timeline (scrolls sideways)','AIサービスの年表':'AI services timeline',
+'1年の年表（横にスクロールできます）':'Yearly timeline (scrolls sideways)','これまでの年表（横にスクロールすると年が切り替わります）':'Timeline (scroll sideways to change the year)','まだ記録がありません。下の「記録を追加」から入れられます。':'No records yet. Add one with “Add record” below.','AIサービスの年表（横にスクロールできます）':'AI services timeline (scrolls sideways)','AIサービスの年表':'AI services timeline',
 'コメントを直す':'Edit comment','コメントを保存':'Save comment','について一言（例：これで仕事が半分になった）':': a quick note (e.g. it halved my workload)','・合計 ':' · total ','を編集':': edit','編集する':'edit',
 '＋その他':'+ Other','金額を入力':'Enter amount','プランに含む':'Included','円建て':'JPY',
 '文章作成':'Writing','コード':'Coding','調べもの':'Research','画像生成':'Image generation','動画・音楽':'Video & music','翻訳・語学':'Translation','相談・壁打ち':'Brainstorming','勉強':'Study','仕事の効率化':'Productivity','趣味・遊び':'Fun',
