@@ -675,6 +675,36 @@ function flowOf(p){
   return [...seen.values()].sort((a,b)=>(ym(a.it.st)??a.y*12)-(ym(b.it.st)??b.y*12));
 }
 
+/* 課金継続率：過去1年に課金した人のうち、今も課金中の人の割合 */
+function chargeDates(it,until){
+  const out=[];if(!(+it.m))return out;
+  const m=/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(String(it.st||''));if(!m||!m[2])return out;
+  const sy=+m[1],sm=+m[2]-1,sd=m[3]?+m[3]:1,t0=sy*12+sm,eD=isD(it.en)?it.en:null,eM=it.en&&!eD?ym(it.en):null,tN=+until.slice(0,4)*12+(+until.slice(5,7)-1);
+  for(let t=t0;t<=tN;t++){
+    const ty=Math.floor(t/12),tm=t%12,ds=ty+'-'+String(tm+1).padStart(2,'0')+'-'+String(Math.min(sd,dim(ty,tm))).padStart(2,'0');
+    if(ds>until)break;if(eD&&t>t0&&ds>=eD)break;if(eM!=null&&t>eM)break;out.push(ds);
+  }
+  return out;
+}
+function retention(){
+  const td=today(),d=new Date();d.setFullYear(d.getFullYear()-1);
+  const from=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const svc=new Map();
+  for(const [id,p] of Object.entries(people)){
+    const seen=new Map();
+    for(const y of Object.keys(p.years||{}).sort())for(const it of p.years[y]||[])if(key(it.s))seen.set(key(it.s)+'|'+(it.plan||'')+'|'+(it.st||y),it);
+    const per=new Map();
+    for(const it of seen.values()){
+      const n=chargeDates(it,td).filter(x=>x>from).length;if(!n)continue;
+      const k=key(it.s),o=per.get(k)||{name:String(it.s).trim(),n:0,now:false};o.n+=n;
+      if(!it.en||String(it.en)>td)o.now=true;per.set(k,o);
+    }
+    for(const [k,o] of per){const g=svc.get(k)||{name:o.name,users:0,now:0,months:0};g.users++;if(o.now)g.now++;g.months+=Math.min(12,o.n);svc.set(k,g)}
+  }
+  const list=[...svc.values()].map(g=>({...g,rate:g.now/g.users,avg:g.months/g.users})).sort((a,b)=>b.rate-a.rate||b.users-a.users||b.avg-a.avg);
+  const html=list.length?`<div class="rank">${list.map(g=>`<div class="row${g.now?'':' off'}"><div class="n">${esc(g.name)}<small class="cx">課金した人 ${g.users}人</small></div><div><div class="bar"><i style="width:${Math.round(g.rate*100)}%;background:${col(g.name)}"></i></div></div><div class="v"><b>${Math.round(g.rate*100)}%</b><small class="cx">今も${g.now}人・平均${Math.round(g.avg*10)/10}か月</small></div></div>`).join('')}</div>`:'<p class="empty">過去1年に課金した記録がまだありません。</p>';
+  return {from:ymText(from),html};
+}
 function renderTrend(){
   const ys=yearsAll().slice().reverse();
   const per=ys.map(y=>{const s=stats(y);return {y,n:s.rows.length,avg:s.rows.length?s.total/s.rows.length:0,svc:s.svc}});
@@ -689,17 +719,14 @@ function renderTrend(){
   const all=new Map();per.forEach(p=>p.svc.forEach(s=>{if(!all.has(key(s.name)))all.set(key(s.name),s.name)}));
   const head=`<tr><th>サービス</th>${ys.map(y=>`<th>${esc(y)}</th>`).join('')}</tr>`;
   const body=[...all].map(([k,n])=>`<tr><td>${esc(n)}</td>${per.map(p=>{const s=p.svc.find(x=>key(x.name)===k);return `<td>${s?s.users.size+'人':'—'}</td>`}).join('')}</tr>`).join('');
-  const flows=Object.entries(people).map(([id,p])=>{
-    const f=flowOf(p);if(!f.length)return '';
-    return `<article class="card"><h3>${esc(nameOf(id))}</h3><div class="flow">${f.map(({it},i)=>`${i?'<span class="ar" aria-hidden="true">→</span>':''}<span class="sv${it.en?' off':''}" style="--sc:${col(it.s)}">${label(it)}<small>${esc(startText(it.st)||'時期不明')}${it.en?esc(ymText(it.en)):''}</small></span>`).join('')}</div></article>`;
-  }).join('');
+  const ret=retention();
   /* 料金表の移り変わり */
   const py=yKeys(); // 料金表を記録した年だけ（記録のない年を今年の料金で埋めない）
   const names=[...new Set(py.flatMap(y=>SVof(y).map(v=>v.n)))];
   const pHead=`<tr><th>サービス</th>${py.map(y=>`<th>${esc(y)}</th>`).join('')}</tr>`;
   const pBody=names.map(n=>`<tr><td>${esc(n)}</td>${py.map(y=>{const v=SVof(y).find(x=>x.n===n);return `<td>${v?v.p.filter(([,a])=>a).map(([pn,a])=>esc(pn)+' '+(v.c==='USD'?usd(a):yen(a))).join('<br>')||'無料':'—'}${v&&v.mdl?`<div class="meta">${esc(v.mdl)}</div>`:''}</td>`}).join('')}</tr>`).join('');
   $('#main').innerHTML=agoBox()+`<section class="sec"><h2>1人あたりの年間支払いの移り変わり</h2><div class="rank">${avgRows}</div>${per.length<2?'<p class="empty">来年も記録すると、ここで比べられるようになります。</p>':''}</section>
-  <section class="sec"><h2>乗り換えの流れ</h2><p class="lead">使い始めた順に並べています。薄い色は解約したものです。</p><div class="cards">${flows||'<p class="empty">まだ記録がありません。</p>'}</div></section>
+  <section class="sec"><h2>課金継続率（過去1年）</h2><p class="lead">${esc(ret.from)}〜今日に課金した人のうち、今も課金を続けている人の割合です。平均課金月数は、その1年で課金した回数の平均です。</p>${ret.html}</section>
   <section class="sec"><h2>サービスごとの利用者数</h2>${all.size?`<div class="scroll"><table class="tbl">${head}${body}</table></div>`:'<p class="empty">まだ記録がありません。</p>'}</section>
   ${priceTL(null)}`;ptScroll();
 }
@@ -1350,7 +1377,7 @@ const SUB=Object.entries({
 '文章作成':'Writing','コード':'Coding','調べもの':'Research','画像生成':'Image generation','動画・音楽':'Video & music','翻訳・語学':'Translation','相談・壁打ち':'Brainstorming','勉強':'Study','仕事の効率化':'Productivity','趣味・遊び':'Fun',
 '使っているサービスを選んでください':'Choose a service','月額を入力してください':'Enter the monthly price','プランを選んでください':'Choose a plan','解約した日が、課金を始めた日より前になっています':'The cancel date is before the start date','サービスを選んでください':'Choose a service','金額を入力してください':'Enter the amount','払った日を選んでください':'Choose the payment date',
 'よく使われているAI':'most used AI','まだ誰も記録していません。':'No one has added records yet.','わたしの記録を入れる':'Add my records','うち解約 ':'cancelled: ',
-'ドル建ての換算レート：':'USD rates: ','（仮）':' (provisional)','記録した年数':'Years recorded','これまでのサービス':'Services so far','最初の年からの変化':'Change since first year','1人あたりの年間支払いの移り変わり':'Yearly spend per person','来年も記録すると、ここで比べられるようになります。':'Record next year too to compare here.','乗り換えの流れ':'Switching history','使い始めた順に並べています。薄い色は解約したものです。':'Ordered by start date. Faded items were cancelled.','まだ記録がありません。':'No records yet.','サービスごとの利用者数':'Users per service','時期不明':'unknown',
+'ドル建ての換算レート：':'USD rates: ','（仮）':' (provisional)','記録した年数':'Years recorded','これまでのサービス':'Services so far','最初の年からの変化':'Change since first year','1人あたりの年間支払いの移り変わり':'Yearly spend per person','来年も記録すると、ここで比べられるようになります。':'Record next year too to compare here.','乗り換えの流れ':'Switching history','わたしの乗り換えの流れ':'My switching history','使い始めた順です。薄い色は解約したもの。自分にだけ見えます。':'Ordered by start date. Faded items were cancelled. Only you see this.','課金継続率（過去1年）':'Paid retention (past year)','〜今日に課金した人のうち、今も課金を続けている人の割合です。平均課金月数は、その1年で課金した回数の平均です。':' to today: share of people who paid and are still paying. Avg months = average number of charges in that year.','課金した人 ':'paid: ','今も':'still ','・平均':' · avg ','過去1年に課金した記録がまだありません。':'No paid records in the past year yet.','使い始めた順に並べています。薄い色は解約したものです。':'Ordered by start date. Faded items were cancelled.','まだ記録がありません。':'No records yet.','サービスごとの利用者数':'Users per service','時期不明':'unknown',
 '左が古く、右が新しい日付です。サービスが日本で使えるようになった日から今日（赤い線）までを線でつないでいます。印をタップすると詳しく出ます。料金は月額・Web申し込み・税別。2025年以前の料金は当時の主なプランの目安です。':'Older on the left, newer on the right. Each line runs from launch to today (red line). Tap a mark for details. Monthly prices, web sign-up, before tax. Prices before 2026 are approximate.',
 '新しいモデル・技術：':'New model / tech: ','画像・動画の機能：':'Image & video: ','サービス開始：':'Launch: ','新しいモデル・技術':'New model / tech','画像・動画の機能':'Image & video features','その年の料金':'Prices that year','主なモデル：':'Main models: ','の料金とモデル':' prices & models','料金とモデル':'Prices & models','サービス開始 ':'launch ',
 '検索・リサーチ・エージェント':'Search, research & agents','開発・コーディング':'Dev & coding','仕事・資料作り':'Work & docs','画像・動画':'Image & video','音楽・音声':'Music & voice',
